@@ -18,7 +18,8 @@ protected:
 public:
     Student();
     virtual ~Student();
-
+    std::string getStuId() const;// 获取学生ID
+    void editInfo(const std::string& newName, const std::string& newDep);
     void initStudent(const std::string& id, const std::string& name, const std::string& dep, int maxBor);
     virtual bool borrowBook(Book* book);
     virtual bool returnBook(Book* book);

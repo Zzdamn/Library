@@ -22,7 +22,7 @@ public:
     std::string getIsbn() const;
     std::string getBookName() const;
     bool getStatus() const;
-
+    virtual void editInfo(const std::string& newName, const std::string& newPub, double newPrice);// 编辑图书信息
     // 持久化所需的getter
     std::string getPublisher() const;
     double getPrice() const;

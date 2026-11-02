@@ -16,6 +16,11 @@ int main()
     stu.initStudent("2025001", "Zhang San", "Computer Science", 3);// 学生最大借阅量3本
     tea.initTeacher("T2025001", "Li Teacher", "Computer Science");// 教师最大借阅量10本
 
+    //====新增：管理所有借阅人====
+    std::vector<Student*> users;
+    users.push_back(&stu);
+    users.push_back(&tea);
+
     // 实验六：启动时先加载文件数据
     lib.loadFromFile("library_data.txt");
 
@@ -84,6 +89,10 @@ int main()
         cout << "10. Teacher borrow resource" << endl;// 10. 教师借阅资源
         cout << "11. Teacher return resource" << endl;// 11. 教师归还资源
         cout << "12. Show teacher borrowing info" << endl;// 12. 显示教师借阅信息
+        cout << "13. Add a new student/teacher" << endl;// 13. 添加新借阅人
+        cout << "14. Edit user info" << endl;// 14. 修改借阅人信息
+        cout << "15. Edit book info" << endl;// 15. 修改图书信息
+        cout << "16. Show all users" << endl;// 16. 显示所有用户
         cout << "0. Exit" << endl;// 0. 退出
         cout << "Please enter option: ";// 请输入选项
         cin >> choice;
@@ -195,6 +204,72 @@ int main()
             tea.showStudentInfo();
             break;
 
+        case 13: {
+            int utype;
+            cout << "Select user type (1-Student 2-Teacher): ";
+            cin >> utype;
+            string uid, uname, udep;
+            cout << "Enter ID: "; cin >> uid;
+            cout << "Enter name: "; cin >> uname;
+            cout << "Enter department: "; cin >> udep;
+            if (utype == 1) {
+                Student* newStu = new Student();
+                newStu->initStudent(uid, uname, udep, 3);
+                users.push_back(newStu);
+                cout << "Student added." << endl;
+            }
+            else {
+                Teacher* newTea = new Teacher();
+                newTea->initTeacher(uid, uname, udep);
+                users.push_back(newTea);
+                cout << "Teacher added." << endl;
+            }
+            break;
+        }
+        case 14: {
+            cout << "Enter user ID to edit: ";
+            string eid; cin >> eid;
+            string newName, newDep;
+            cout << "Enter new name: "; cin >> newName;
+            cout << "Enter new department: "; cin >> newDep;
+            bool found = false;
+            for (auto u : users) {
+                if (u->getStuId() == eid)
+                {
+                    u->editInfo(newName, newDep);
+                    found = true;
+                    break;
+                }
+            }
+            if (found) cout << "User info updated." << endl;
+            else cout << "User not found." << endl;
+            break;
+        }
+        case 15: {
+            cout << "Enter ISBN to edit: ";
+            string eisbn; cin >> eisbn;
+            Book* res = lib.findResource(eisbn);
+            if (res) {
+                string newName, newPub;
+                double newPrice;
+                cout << "Enter new title: "; cin >> newName;
+                cout << "Enter new publisher: "; cin >> newPub;
+                cout << "Enter new price: "; cin >> newPrice;
+                res->editInfo(newName, newPub, newPrice);
+                cout << "Book info updated." << endl;
+            }
+            else {
+                cout << "Book not found." << endl;
+            }
+            break;
+        }
+        case 16: {
+            cout << "\n===== All Users =====" << endl;
+            for (auto u : users) {
+                u->showStudentInfo();
+            }
+            break;
+        }
         default:
             cout << "Invalid input, please choose again!" << endl;// 输入无效，请重新选
         }

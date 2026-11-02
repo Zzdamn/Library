@@ -15,6 +15,8 @@ void Book::initData(const std::string& n, const std::string& id, const std::stri
     availableCount = total;
 }
 
+
+
 std::string Book::getIsbn() const { return isbn; }
 std::string Book::getBookName() const { return bookName; }
 bool Book::getStatus() const { return availableCount > 0; }
@@ -154,3 +156,10 @@ void EBook::returnOne() {
 // 子类 getter 实现
 double EBook::getFileSize() const { return fileSize; }
 std::string EBook::getFormat() const { return format; }
+
+void Book::editInfo(const std::string& newName, const std::string& newPub, double newPrice)
+{
+    bookName = newName;
+    publisher = newPub;
+    price = newPrice;
+}

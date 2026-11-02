@@ -72,3 +72,13 @@ void Student::showStudentInfo()
         std::cout << "  " << b->getBookName() << " | ISBN: " << b->getIsbn() << std::endl;
     }
 }
+
+std::string Student::getStuId() const
+{
+    return stuId;
+}
+void Student::editInfo(const std::string& newName, const std::string& newDep)
+{
+    stuName = newName;
+    department = newDep;
+}
