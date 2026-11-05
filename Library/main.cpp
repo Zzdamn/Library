@@ -1,155 +1,144 @@
-#include <iostream>
+ï»¿#include <iostream>
 #include <string>
+#include <vector>
+
+#include <windows.h>
+
 #include "Book.h"
+#include "Library.h"
 #include "Student.h"
 #include "Teacher.h"
-#include "Library.h"
 
-using namespace std;
+// æ‰“å°ä¸»èœå•ï¼šmain åªè´Ÿè´£èœå•ã€è°ƒåº¦å’Œæ‰“å°
+void printMenu()
+{
+    std::cout << "\n===== å›¾ä¹¦å€Ÿé˜…ç®¡ç†ç³»ç»Ÿ =====" << std::endl;
+    std::cout << "1. æ·»åŠ æ–°èµ„æº" << std::endl;
+    std::cout << "2. å¢åŠ é¦†è—æ•°é‡" << std::endl;
+    std::cout << "3. æŒ‰ ISBN æŸ¥è¯¢å›¾ä¹¦" << std::endl;
+    std::cout << "4. æ˜¾ç¤ºå…¨éƒ¨é¦†è—" << std::endl;
+    std::cout << "5. å‡å°‘é¦†è—æ•°é‡" << std::endl;
+    std::cout << "6. åˆ é™¤èµ„æº" << std::endl;
+    std::cout << "7. å­¦ç”Ÿå€Ÿä¹¦" << std::endl;
+    std::cout << "8. å­¦ç”Ÿè¿˜ä¹¦" << std::endl;
+    std::cout << "9. æŸ¥çœ‹å­¦ç”Ÿå€Ÿé˜…ä¿¡æ¯" << std::endl;
+    std::cout << "10. æ•™å¸ˆå€Ÿä¹¦" << std::endl;
+    std::cout << "11. æ•™å¸ˆè¿˜ä¹¦" << std::endl;
+    std::cout << "12. æŸ¥çœ‹æ•™å¸ˆå€Ÿé˜…ä¿¡æ¯" << std::endl;
+    std::cout << "13. æ·»åŠ å­¦ç”Ÿ/æ•™å¸ˆ" << std::endl;
+    std::cout << "14. ä¿®æ”¹ç”¨æˆ·ä¿¡æ¯" << std::endl;
+    std::cout << "15. ä¿®æ”¹å›¾ä¹¦ä¿¡æ¯" << std::endl;
+    std::cout << "16. æ˜¾ç¤ºå…¨éƒ¨ç”¨æˆ·" << std::endl;
+    std::cout << "0. é€€å‡ºç³»ç»Ÿ" << std::endl;
+}
 
 int main()
 {
-    system("chcp 65001 > nul");
+    // æ§åˆ¶å°ä½¿ç”¨ UTF-8ï¼Œä¿è¯ä¸­æ–‡æ­£å¸¸æ˜¾ç¤º
+    SetConsoleOutputCP(65001);
+    SetConsoleCP(65001);
+
     Library lib;
-    Student stu;
-    Teacher tea;
-    stu.initStudent("2025001", "Zhang San", "Computer Science", 3);// Ñ§Éú×î´ó½èÔÄÁ¿3±¾
-    tea.initTeacher("T2025001", "Li Teacher", "Computer Science");// ½ÌÊ¦×î´ó½èÔÄÁ¿10±¾
 
-    //====ĞÂÔö£º¹ÜÀíËùÓĞ½èÔÄÈË====
+    // å€Ÿé˜…äººç»Ÿä¸€ç”¨åŸºç±»æŒ‡é’ˆä¿å­˜ï¼Œä¾¿äºèœå• 16 éå†å­¦ç”Ÿå’Œæ•™å¸ˆ
     std::vector<Student*> users;
-    users.push_back(&stu);
-    users.push_back(&tea);
 
-    // ÊµÑéÁù£ºÆô¶¯Ê±ÏÈ¼ÓÔØÎÄ¼şÊı¾İ
-    lib.loadFromFile("library_data.txt");
+    Student* stu = new Student();
+    stu->initStudent("2025001", "å¼ ä¸‰", "è®¡ç®—æœºå­¦é™¢", 3);
+    users.push_back(stu);
 
-    // Èç¹û¼ÓÔØÊ§°Ü£¨ÎÄ¼ş²»´æÔÚ£©£¬ÔÙÊ¹ÓÃÔ¤ÖÃÊı¾İ
-    if (lib.findResource("1001") == nullptr) {
-        GeneralBook* b1 = new GeneralBook();
-        b1->initGeneralBook("C++ Programming Basics", "1001", "PT Press", 49.5, 5, 514);
-        lib.addResource(b1);
+    Teacher* tea = new Teacher();
+    tea->initTeacher("T2025001", "æè€å¸ˆ", "è®¡ç®—æœºå­¦é™¢");
+    users.push_back(tea);
 
-        Magazine* m1 = new Magazine();
-        m1->initMagazine("Computer Journal", "2001", "CS Society", 30, 3, "2024 Issue 10");
-        lib.addResource(m1);
-
-        EBook* e1 = new EBook();
-        e1->initEBook("Data Structures (eBook)", "3001", "Higher Education Press", 20, 10, 15.6, "PDF");
-        lib.addResource(e1);
+    // å…ˆå°è¯•ä»æ–‡ä»¶åŠ è½½ï¼›æ–‡ä»¶ä¸å­˜åœ¨æˆ–æ ¼å¼ä¸æ­£ç¡®æ—¶ä½¿ç”¨é»˜è®¤æ ·ä¾‹æ•°æ®
+    if (!lib.loadFromFile("library_data.txt")) {
+        lib.loadDefaultData();
     }
-    // Ô¤ÖÃ²âÊÔÊı¾İ
-    GeneralBook* b1 = new GeneralBook();
-    b1->initGeneralBook("C++ Programming Basics", "1001", "PT Press", 49.5, 5, 514);
-    lib.addResource(b1);
 
-    Magazine* m1 = new Magazine();
-    m1->initMagazine("Computer Journal", "2001", "CS Society", 30, 3, "2024 Issue 10");
-    lib.addResource(m1);
+    int choice = -1;
+    while (true) {
+        printMenu();
+        std::cout << "è¯·è¾“å…¥é€‰é¡¹: ";
 
-    EBook* e1 = new EBook();
-    e1->initEBook("Data Structures (eBook)", "3001", "Higher Education Press", 20, 10, 15.6, "PDF");
-    lib.addResource(e1);// µç×Ó×ÊÔ´
-    stu.borrowBook(b1);// Ñ§Éú½èÔÄÆÕÍ¨Í¼Êé
-    stu.borrowBook(m1);// Ñ§Éú½èÔÄÔÓÖ¾
-    stu.borrowBook(e1);// Ñ§Éú½èÔÄµç×Ó×ÊÔ´
-    cout << "\n--- Start returning ---" << endl;// ¿ªÊ¼¹é»¹
-    stu.returnBook(b1);// ¹é»¹ÆÕÍ¨Í¼Êé
-    cout << endl;
-    stu.returnBook(m1);// ¹é»¹ÔÓÖ¾
-    cout << endl;
-    stu.returnBook(e1);// ¹é»¹µç×Ó×ÊÔ´
-    cout << "\n--- Teacher borrow and return ---" << endl;// ½ÌÊ¦¿ªÊ¼½èÔÄ¹é»¹
-    tea.borrowBook(b1);// ½ÌÊ¦½èÔÄÆÕÍ¨Í¼Êé
-    tea.borrowBook(m1);// ½ÌÊ¦½èÔÄÔÓÖ¾
-    tea.borrowBook(e1);// ½ÌÊ¦½èÔÄµç×Ó×ÊÔ´
-    cout << "\n--- Teacher returning ---" << endl;// ½ÌÊ¦¿ªÊ¼¹é»¹
-    tea.returnBook(b1);// ¹é»¹ÆÕÍ¨Í¼Êé
-    cout << endl;
-    tea.returnBook(m1);// ¹é»¹ÔÓÖ¾
-    cout << endl;
-    tea.returnBook(e1);// ¹é»¹µç×Ó×ÊÔ´
+        // é˜²æ­¢è¾“å…¥å­—æ¯å¯¼è‡´ cin å¤±æ•ˆã€èœå•æ­»å¾ªç¯
+        if (!(std::cin >> choice)) {
+            std::cin.clear();
+            std::cin.ignore(10000, '\n');
+            std::cout << "è¾“å…¥æ— æ•ˆï¼Œè¯·é‡æ–°é€‰æ‹©ï¼" << std::endl;
+            continue;
+        }
 
-    cout << "\nStudent max borrow: 3 items | Teacher max borrow: 10 item" << endl;// Ñ§Éú×î´ó½èÔÄÁ¿3±¾£¬½ÌÊ¦×î´ó½èÔÄÁ¿10±¾
-    cout << "Student uses standard channel | Teacher uses exclusive channel" << endl;// Ñ§ÉúÊ¹ÓÃ±ê×¼Í¨µÀ£¬½ÌÊ¦Ê¹ÓÃ×¨ÊôÍ¨µÀ
+        if (choice == 0) {
+            break;
+        }
 
-    int choice;
-    while (true)
-    {
-        cout << "\n===== Library Management System =====" << endl;// Í¼Êé¹İ¹ÜÀíÏµÍ³
-        cout << "1. Add new resource" << endl;// 1. Ôö¼ÓĞÂ×ÊÔ´
-        cout << "2. Increase resource count" << endl;// 2. Ôö¼ÓÒÑÓĞ×ÊÔ´ÊıÁ¿
-        cout << "3. Show specific resource" << endl;// 3. ÏÔÊ¾µ¥¸ö×ÊÔ´
-        cout << "4. Show all resources" << endl;// 4. ÏÔÊ¾ËùÓĞ×ÊÔ´
-        cout << "5. Decrease resource count" << endl;// 5. ¼õÉÙ×ÊÔ´ÊıÁ¿
-        cout << "6. Delete a resource" << endl;// 6. É¾³ı×ÊÔ´
-        cout << "7. Student borrow resource" << endl;// 7. Ñ§Éú½èÔÄ×ÊÔ´
-        cout << "8. Student return resource" << endl;// 8. Ñ§Éú¹é»¹×ÊÔ´
-        cout << "9. Show student borrowing info" << endl;// 9. ÏÔÊ¾Ñ§Éú½èÔÄĞÅÏ¢
-        cout << "10. Teacher borrow resource" << endl;// 10. ½ÌÊ¦½èÔÄ×ÊÔ´
-        cout << "11. Teacher return resource" << endl;// 11. ½ÌÊ¦¹é»¹×ÊÔ´
-        cout << "12. Show teacher borrowing info" << endl;// 12. ÏÔÊ¾½ÌÊ¦½èÔÄĞÅÏ¢
-        cout << "13. Add a new student/teacher" << endl;// 13. Ìí¼ÓĞÂ½èÔÄÈË
-        cout << "14. Edit user info" << endl;// 14. ĞŞ¸Ä½èÔÄÈËĞÅÏ¢
-        cout << "15. Edit book info" << endl;// 15. ĞŞ¸ÄÍ¼ÊéĞÅÏ¢
-        cout << "16. Show all users" << endl;// 16. ÏÔÊ¾ËùÓĞÓÃ»§
-        cout << "0. Exit" << endl;// 0. ÍË³ö
-        cout << "Please enter option: ";// ÇëÊäÈëÑ¡Ïî
-        cin >> choice;
+        std::string isbn;
+        std::string name;
+        std::string pub;
+        int num = 0;
+        int type = 0;
+        double price = 0.0;
 
-        if (choice == 0) break;
-
-        string isbn, name, pub;
-        int num, type;
-        double price;
-        Book* res;
-
-        switch (choice)
-        {
-        case 1:
-            cout << "Select resource type (1-General 2-Magazine 3-EBook): ";// Ñ¡Ôñ×ÊÔ´ÀàĞÍ
-            cin >> type;
-            cout << "Enter ISBN: "; cin >> isbn;// ÊäÈëISBN
-            cout << "Enter title: "; cin >> name;// ÊäÈëÊéÃû
-            cout << "Enter publisher: "; cin >> pub;// ÊäÈë³ö°æÉç
-            cout << "Enter price: "; cin >> price;// ÊäÈë¼Û¸ñ
-            cout << "Enter initial count: "; cin >> num;// ÊäÈë³õÊ¼ÊıÁ¿
+        switch (choice) {
+        case 1: {
+            std::cout << "è¯·é€‰æ‹©èµ„æºç±»å‹ï¼ˆ1-æ™®é€šå›¾ä¹¦ 2-æ‚å¿— 3-ç”µå­ä¹¦ï¼‰: ";
+            std::cin >> type;
+            std::cout << "è¯·è¾“å…¥ ISBN: ";
+            std::cin >> isbn;
+            std::cout << "è¯·è¾“å…¥ä¹¦å: ";
+            std::cin >> name;
+            std::cout << "è¯·è¾“å…¥å‡ºç‰ˆç¤¾: ";
+            std::cin >> pub;
+            std::cout << "è¯·è¾“å…¥ä»·æ ¼: ";
+            std::cin >> price;
+            std::cout << "è¯·è¾“å…¥åˆå§‹æ•°é‡: ";
+            std::cin >> num;
 
             if (type == 1) {
-                int page;
-                cout << "Enter page count: "; cin >> page;// ÊäÈëÒ³Êı
+                int page = 0;
+                std::cout << "è¯·è¾“å…¥é¡µæ•°: ";
+                std::cin >> page;
                 GeneralBook* gb = new GeneralBook();
                 gb->initGeneralBook(name, isbn, pub, price, num, page);
                 lib.addResource(gb);
             }
             else if (type == 2) {
-                string issue;
-                cout << "Enter issue: "; cin >> issue;// ÊäÈëÆÚºÅ
+                std::string issue;
+                std::cout << "è¯·è¾“å…¥æœŸå·: ";
+                std::cin >> issue;
                 Magazine* mg = new Magazine();
                 mg->initMagazine(name, isbn, pub, price, num, issue);
                 lib.addResource(mg);
             }
             else if (type == 3) {
-                double fs; string fmt;
-                cout << "Enter file size (MB): "; cin >> fs;// ÊäÈëÎÄ¼ş´óĞ¡
-                cout << "Enter file format: "; cin >> fmt;// ÊäÈëÎÄ¼ş¸ñÊ½
+                double fileSize = 0.0;
+                std::string format;
+                std::cout << "è¯·è¾“å…¥æ–‡ä»¶å¤§å°ï¼ˆMBï¼‰: ";
+                std::cin >> fileSize;
+                std::cout << "è¯·è¾“å…¥æ–‡ä»¶æ ¼å¼: ";
+                std::cin >> format;
                 EBook* eb = new EBook();
-                eb->initEBook(name, isbn, pub, price, num, fs, fmt);
+                eb->initEBook(name, isbn, pub, price, num, fileSize, format);
                 lib.addResource(eb);
             }
             else {
-                cout << "Invalid type!" << endl;// ÀàĞÍÎŞĞ§
+                std::cout << "èµ„æºç±»å‹æ— æ•ˆï¼" << std::endl;
             }
             break;
+        }
 
         case 2:
-            cout << "Enter ISBN: "; cin >> isbn;// ÊäÈëISBN
-            cout << "Enter increment amount: "; cin >> num;// ÊäÈëÔö¼ÓÊıÁ¿
+            std::cout << "è¯·è¾“å…¥ ISBN: ";
+            std::cin >> isbn;
+            std::cout << "è¯·è¾“å…¥å¢åŠ æ•°é‡: ";
+            std::cin >> num;
             lib.addResourceCount(isbn, num);
             break;
 
         case 3:
-            cout << "Enter ISBN: "; cin >> isbn;// ÊäÈëISBN
+            std::cout << "è¯·è¾“å…¥ ISBN: ";
+            std::cin >> isbn;
             lib.showResource(isbn);
             break;
 
@@ -158,124 +147,154 @@ int main()
             break;
 
         case 5:
-            cout << "Enter ISBN: "; cin >> isbn;
-            cout << "Enter decrement amount: "; cin >> num;// ÊäÈë¼õÉÙÊıÁ¿
+            std::cout << "è¯·è¾“å…¥ ISBN: ";
+            std::cin >> isbn;
+            std::cout << "è¯·è¾“å…¥å‡å°‘æ•°é‡: ";
+            std::cin >> num;
             lib.reduceResourceCount(isbn, num);
             break;
 
         case 6:
-            cout << "Enter ISBN: "; cin >> isbn;
+            std::cout << "è¯·è¾“å…¥ ISBN: ";
+            std::cin >> isbn;
             lib.deleteResource(isbn);
             break;
 
         case 7:
-            cout << "Enter ISBN to borrow: "; cin >> isbn;
-            res = lib.findResource(isbn);
-            if (res) stu.borrowBook(res);
-            else cout << "Resource not found!" << endl;
+            std::cout << "è¯·è¾“å…¥è¦å€Ÿé˜…çš„ ISBN: ";
+            std::cin >> isbn;
+            lib.borrowResource(isbn, *stu);
             break;
 
         case 8:
-            cout << "Enter ISBN to return: "; cin >> isbn;
-            res = lib.findResource(isbn);
-            if (res) stu.returnBook(res);
-            else cout << "Resource not found!" << endl;
+            std::cout << "è¯·è¾“å…¥è¦å½’è¿˜çš„ ISBN: ";
+            std::cin >> isbn;
+            lib.returnResource(isbn, *stu);
             break;
 
         case 9:
-            stu.showStudentInfo();
+            stu->showStudentInfo();
             break;
 
         case 10:
-            cout << "Enter ISBN to borrow: "; cin >> isbn;
-            res = lib.findResource(isbn);
-            if (res) tea.borrowBook(res);
-            else cout << "Resource not found!" << endl;
+            std::cout << "è¯·è¾“å…¥è¦å€Ÿé˜…çš„ ISBN: ";
+            std::cin >> isbn;
+            lib.borrowResource(isbn, *tea);
             break;
 
         case 11:
-            cout << "Enter ISBN to return: "; cin >> isbn;
-            res = lib.findResource(isbn);
-            if (res) tea.returnBook(res);
-            else cout << "Resource not found!" << endl;
+            std::cout << "è¯·è¾“å…¥è¦å½’è¿˜çš„ ISBN: ";
+            std::cin >> isbn;
+            lib.returnResource(isbn, *tea);
             break;
 
         case 12:
-            tea.showStudentInfo();
+            tea->showStudentInfo();
             break;
 
         case 13: {
-            int utype;
-            cout << "Select user type (1-Student 2-Teacher): ";
-            cin >> utype;
-            string uid, uname, udep;
-            cout << "Enter ID: "; cin >> uid;
-            cout << "Enter name: "; cin >> uname;
-            cout << "Enter department: "; cin >> udep;
-            if (utype == 1) {
+            int userType = 0;
+            std::cout << "è¯·é€‰æ‹©ç”¨æˆ·ç±»å‹ï¼ˆ1-å­¦ç”Ÿ 2-æ•™å¸ˆï¼‰: ";
+            std::cin >> userType;
+
+            std::string uid;
+            std::string uname;
+            std::string udep;
+            std::cout << "è¯·è¾“å…¥ç¼–å·: ";
+            std::cin >> uid;
+            std::cout << "è¯·è¾“å…¥å§“å: ";
+            std::cin >> uname;
+            std::cout << "è¯·è¾“å…¥é™¢ç³»: ";
+            std::cin >> udep;
+
+            if (userType == 1) {
                 Student* newStu = new Student();
                 newStu->initStudent(uid, uname, udep, 3);
                 users.push_back(newStu);
-                cout << "Student added." << endl;
+                std::cout << "å­¦ç”Ÿæ·»åŠ æˆåŠŸã€‚" << std::endl;
             }
-            else {
+            else if (userType == 2) {
                 Teacher* newTea = new Teacher();
                 newTea->initTeacher(uid, uname, udep);
                 users.push_back(newTea);
-                cout << "Teacher added." << endl;
+                std::cout << "æ•™å¸ˆæ·»åŠ æˆåŠŸã€‚" << std::endl;
+            }
+            else {
+                std::cout << "ç”¨æˆ·ç±»å‹æ— æ•ˆï¼" << std::endl;
             }
             break;
         }
+
         case 14: {
-            cout << "Enter user ID to edit: ";
-            string eid; cin >> eid;
-            string newName, newDep;
-            cout << "Enter new name: "; cin >> newName;
-            cout << "Enter new department: "; cin >> newDep;
+            std::string editId;
+            std::cout << "è¯·è¾“å…¥è¦ä¿®æ”¹çš„ç”¨æˆ·ç¼–å·: ";
+            std::cin >> editId;
+
+            std::string newName;
+            std::string newDep;
+            std::cout << "è¯·è¾“å…¥æ–°å§“å: ";
+            std::cin >> newName;
+            std::cout << "è¯·è¾“å…¥æ–°é™¢ç³»: ";
+            std::cin >> newDep;
+
             bool found = false;
-            for (auto u : users) {
-                if (u->getStuId() == eid)
-                {
-                    u->editInfo(newName, newDep);
+            for (Student* user : users) {
+                if (user->getStuId() == editId) {
+                    user->editInfo(newName, newDep);
                     found = true;
                     break;
                 }
             }
-            if (found) cout << "User info updated." << endl;
-            else cout << "User not found." << endl;
-            break;
-        }
-        case 15: {
-            cout << "Enter ISBN to edit: ";
-            string eisbn; cin >> eisbn;
-            Book* res = lib.findResource(eisbn);
-            if (res) {
-                string newName, newPub;
-                double newPrice;
-                cout << "Enter new title: "; cin >> newName;
-                cout << "Enter new publisher: "; cin >> newPub;
-                cout << "Enter new price: "; cin >> newPrice;
-                res->editInfo(newName, newPub, newPrice);
-                cout << "Book info updated." << endl;
+            if (found) {
+                std::cout << "ç”¨æˆ·ä¿¡æ¯ä¿®æ”¹æˆåŠŸã€‚" << std::endl;
             }
             else {
-                cout << "Book not found." << endl;
+                std::cout << "æœªæ‰¾åˆ°è¯¥ç”¨æˆ·ã€‚" << std::endl;
             }
             break;
         }
-        case 16: {
-            cout << "\n===== All Users =====" << endl;
-            for (auto u : users) {
-                u->showStudentInfo();
-            }
+
+        case 15: {
+            std::string editIsbn;
+            std::cout << "è¯·è¾“å…¥è¦ä¿®æ”¹çš„ ISBN: ";
+            std::cin >> editIsbn;
+
+            std::string newName;
+            std::string newPub;
+            double newPrice = 0.0;
+            std::cout << "è¯·è¾“å…¥æ–°ä¹¦å: ";
+            std::cin >> newName;
+            std::cout << "è¯·è¾“å…¥æ–°å‡ºç‰ˆç¤¾: ";
+            std::cin >> newPub;
+            std::cout << "è¯·è¾“å…¥æ–°ä»·æ ¼: ";
+            std::cin >> newPrice;
+
+            lib.editResource(editIsbn, newName, newPub, newPrice);
             break;
         }
+
+        case 16:
+            std::cout << "\n===== å…¨éƒ¨ç”¨æˆ· =====" << std::endl;
+            for (Student* user : users) {
+                user->showStudentInfo();
+            }
+            break;
+
         default:
-            cout << "Invalid input, please choose again!" << endl;// ÊäÈëÎŞĞ§£¬ÇëÖØĞÂÑ¡
+            std::cout << "è¾“å…¥æ— æ•ˆï¼Œè¯·é‡æ–°é€‰æ‹©ï¼" << std::endl;
+            break;
         }
     }
+
+    // é€€å‡ºå‰ä¿å­˜é¦†è—æ•°æ®
     lib.saveToFile("library_data.txt");
 
-    cout << "System exited." << endl;// ÏµÍ³ÒÑÍË³ö
+    // é‡Šæ”¾åŠ¨æ€åˆ›å»ºçš„å€Ÿé˜…äººå¯¹è±¡
+    for (Student* user : users) {
+        delete user;
+    }
+    users.clear();
+
+    std::cout << "ç³»ç»Ÿå·²é€€å‡ºã€‚" << std::endl;
     return 0;
 }

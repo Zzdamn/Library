@@ -1,84 +1,85 @@
-#include "Student.h"
+﻿#include "Student.h"
 
-// ========== Student基类实现 ==========
-Student::Student() : maxBorrow(3) {}
+#include <cstddef>
+#include <iostream>
 
-Student::~Student() {
-    // vector会自动释放内存，仅清空容器，不释放Book对象（依赖关系，生命周期由Library管理）
+Student::Student() : maxBorrow(3), role("学生") {}
+
+Student::~Student()
+{
+    // borrowBooks 中保存的是 Library 管理的图书指针，
+    // 这里只清空容器，不能 delete，否则会和 Library 重复释放。
     borrowBooks.clear();
 }
 
-void Student::initStudent(const std::string& id, const std::string& name, const std::string& dep, int maxBor)
+void Student::initStudent(const std::string& id, const std::string& name,
+                          const std::string& dep, int maxBor)
 {
     stuId = id;
     stuName = name;
     department = dep;
     maxBorrow = maxBor;
-    borrowBooks.clear(); // 清空vector，重置借阅记录
+    role = "学生";
+    borrowBooks.clear();
 }
 
-bool Student::borrowBook(Book* book)
+std::string Student::getStuId() const { return stuId; }
+std::string Student::getRole() const { return role; }
+
+std::string Student::getChannelName() const
 {
-    if (!book->getStatus())
-    {
-        std::cout << "[学生通道] Borrow failed: resource not available!" << std::endl;
-        return false;
-    }
-    // 用vector的size()获取当前借阅数量
-    if (borrowBooks.size() >= maxBorrow)
-    {
-        std::cout << "[学生通道] Borrow failed: reached max borrow limit!" << std::endl;
-        return false;
-    }
-
-    // push_back将元素加入vector末尾，替代数组下标赋值
-    borrowBooks.push_back(book);
-    book->borrowOne();
-    std::cout << "[学生通道] Borrow success! Title: " << book->getBookName() << std::endl;
-    return true;
+    return role + "通道";
 }
 
-bool Student::returnBook(Book* book)
-{
-    // 使用迭代器遍历vector，对应begin()、end()、erase()函数
-    for (auto it = borrowBooks.begin(); it != borrowBooks.end(); ++it)
-    {
-        if ((*it)->getIsbn() == book->getIsbn())
-        {
-            book->returnOne();
-            // erase删除指定迭代器位置的元素
-            borrowBooks.erase(it);
-            std::cout << "[学生通道] Return success! Title: " << book->getBookName() << std::endl;
-            return true;
-        }
-    }
-    std::cout << "[学生通道] Return failed: you didn't borrow this resource." << std::endl;
-    return false;
-}
-
-void Student::showStudentInfo()
-{
-    std::cout << "\n===== User Info =====" << std::endl;
-    std::cout << "Identity: Student" << std::endl;
-    std::cout << "ID: " << stuId << std::endl;
-    std::cout << "Name: " << stuName << std::endl;
-    std::cout << "Department: " << department << std::endl;
-    std::cout << "Max Borrow: " << maxBorrow << " items" << std::endl;
-    // size()返回当前元素个数
-    std::cout << "Currently Borrowed: " << borrowBooks.size() << " items" << std::endl;
-    std::cout << "Borrowed list:" << std::endl;
-    for (auto& b : borrowBooks)
-    {
-        std::cout << "  " << b->getBookName() << " | ISBN: " << b->getIsbn() << std::endl;
-    }
-}
-
-std::string Student::getStuId() const
-{
-    return stuId;
-}
 void Student::editInfo(const std::string& newName, const std::string& newDep)
 {
     stuName = newName;
     department = newDep;
+}
+
+bool Student::canBorrowMore() const
+{
+    return borrowBooks.size() < static_cast<std::size_t>(maxBorrow);
+}
+
+void Student::addBorrowRecord(Book* book)
+{
+    borrowBooks.push_back(book);
+}
+
+bool Student::hasBorrowed(const std::string& isbn) const
+{
+    for (const Book* book : borrowBooks) {
+        if (book->getIsbn() == isbn) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Student::removeBorrowRecord(const std::string& isbn)
+{
+    for (auto it = borrowBooks.begin(); it != borrowBooks.end(); ++it) {
+        if ((*it)->getIsbn() == isbn) {
+            borrowBooks.erase(it);
+            return true;
+        }
+    }
+    return false;
+}
+
+void Student::showStudentInfo() const
+{
+    std::cout << "\n===== 用户信息 =====" << std::endl;
+    std::cout << "身份: " << role << std::endl;
+    std::cout << "编号: " << stuId << std::endl;
+    std::cout << "姓名: " << stuName << std::endl;
+    std::cout << "院系: " << department << std::endl;
+    std::cout << "最大借阅数量: " << maxBorrow << " 本" << std::endl;
+    std::cout << "当前已借: " << borrowBooks.size() << " 本" << std::endl;
+    std::cout << "借阅列表:" << std::endl;
+    for (const Book* book : borrowBooks) {
+        std::cout << "  " << book->getBookName()
+                  << " | ISBN: " << book->getIsbn() << std::endl;
+    }
 }

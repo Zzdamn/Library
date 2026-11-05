@@ -1,165 +1,189 @@
-#include "Book.h"
+﻿#include "Book.h"
+
 #include <iostream>
 
-// ========== 基类Book实现 ==========
-Book::Book() : totalCount(0), availableCount(0) {}
+// ============================================================
+// 基类 Book 的实现
+// ============================================================
+Book::Book() : price(0.0), totalCount(0), availableCount(0) {}
+
 Book::~Book() {}
 
-void Book::initData(const std::string& n, const std::string& id, const std::string& pub, double p, int total)
+void Book::initData(const std::string& n, const std::string& id,
+                    const std::string& pub, double p, int total)
 {
     bookName = n;
     isbn = id;
     publisher = pub;
     price = p;
     totalCount = total;
-    availableCount = total;
+    availableCount = total;     // 新入库的资源默认全部可借
 }
-
-
 
 std::string Book::getIsbn() const { return isbn; }
 std::string Book::getBookName() const { return bookName; }
-bool Book::getStatus() const { return availableCount > 0; }
-
-// 持久化 getter 实现
 std::string Book::getPublisher() const { return publisher; }
 double Book::getPrice() const { return price; }
 int Book::getTotalCount() const { return totalCount; }
 int Book::getAvailableCount() const { return availableCount; }
+bool Book::getStatus() const { return availableCount > 0; }
 
-void Book::addCount(int num) {
+void Book::editInfo(const std::string& newName,
+                    const std::string& newPub, double newPrice)
+{
+    bookName = newName;
+    publisher = newPub;
+    price = newPrice;
+}
+
+void Book::addCount(int num)
+{
     totalCount += num;
     availableCount += num;
 }
 
-bool Book::reduceCount(int num) {
-    if (num > availableCount) return false;
+bool Book::reduceCount(int num)
+{
+    // 只允许减少“当前可借”的副本，避免把已借出的书减掉
+    if (num < 0 || num > availableCount) {
+        return false;
+    }
     totalCount -= num;
     availableCount -= num;
     return true;
 }
 
-bool Book::borrowOne() {
-    if (availableCount <= 0) return false;
-    availableCount--;
+// 借阅：不是虚函数，三种资源共用这一份实现
+bool Book::borrowOne()
+{
+    if (availableCount <= 0) {
+        return false;
+    }
+    --availableCount;
     return true;
 }
 
-// 基类默认归还逻辑
-void Book::returnOne() {
-    if (availableCount < totalCount)
-        availableCount++;
-}
-
-bool Book::verifyIsbn() const {
-    return !isbn.empty();
-}
-
-void Book::printBaseInfo() const {
-    std::cout << "Type: " << getType() << std::endl;
-    std::cout << "Title: " << bookName << std::endl;
-    std::cout << "ISBN: " << isbn << std::endl;
-    std::cout << "Publisher: " << publisher << std::endl;
-    std::cout << "Price: " << price << " CNY" << std::endl;
-    std::cout << "Total copies: " << totalCount << ", Available: " << availableCount << std::endl;
-}
-
-std::ostream& operator<<(std::ostream& os, const Book& book)
+// 归还：虚函数的基类默认实现，只负责恢复可借数量；
+// 具体资源的不同处理由子类 returnOne() 完成。
+void Book::returnOne()
 {
-    book.print();
-    return os;
+    if (availableCount < totalCount) {
+        ++availableCount;
+    }
 }
 
-// ========== 派生类GeneralBook ==========
+void Book::printBaseInfo() const
+{
+    std::cout << "类型: " << getType() << std::endl;
+    std::cout << "书名: " << bookName << std::endl;
+    std::cout << "ISBN: " << isbn << std::endl;
+    std::cout << "出版社: " << publisher << std::endl;
+    std::cout << "价格: " << price << " 元" << std::endl;
+    std::cout << "馆藏总数: " << totalCount
+              << "，可借数量: " << availableCount << std::endl;
+}
+
+// ============================================================
+// 派生类 GeneralBook 的实现
+// ============================================================
 GeneralBook::GeneralBook() : pageNum(0) {}
 
-void GeneralBook::initGeneralBook(const std::string& n, const std::string& id, const std::string& pub, double p, int total, int pg)
+void GeneralBook::initGeneralBook(const std::string& n, const std::string& id,
+                                  const std::string& pub, double p,
+                                  int total, int pg)
 {
     initData(n, id, pub, p, total);
     pageNum = pg;
 }
 
-std::string GeneralBook::getType() const {
-    return "General Book";
+std::string GeneralBook::getType() const
+{
+    return "普通图书";
 }
 
-void GeneralBook::print() const {
-    std::cout << "===== General Book =====" << std::endl;
+void GeneralBook::print() const
+{
+    std::cout << "===== 普通图书 =====" << std::endl;
     printBaseInfo();
-    std::cout << "Pages: " << pageNum << std::endl;
+    std::cout << "页数: " << pageNum << std::endl;
 }
 
-// 普通图书归还
-void GeneralBook::returnOne() {
+// 普通图书归还：先恢复可借数量，再模拟检查并上架
+void GeneralBook::returnOne()
+{
     Book::returnOne();
-    std::cout << "  >> Physical book: condition checked, shelved to corresponding area." << std::endl;
+    std::cout << "  >> 普通图书：已检查图书状态，上架到对应区域。" << std::endl;
 }
 
-// 子类 getter 实现
 int GeneralBook::getPageNum() const { return pageNum; }
 
-// ========== 派生类Magazine ==========
+// ============================================================
+// 派生类 Magazine 的实现
+// ============================================================
 Magazine::Magazine() {}
 
-void Magazine::initMagazine(const std::string& n, const std::string& id, const std::string& pub, double p, int total, const std::string& iss)
+void Magazine::initMagazine(const std::string& n, const std::string& id,
+                            const std::string& pub, double p, int total,
+                            const std::string& iss)
 {
     initData(n, id, pub, p, total);
     issue = iss;
 }
 
-std::string Magazine::getType() const {
-    return "Magazine";
+std::string Magazine::getType() const
+{
+    return "杂志";
 }
 
-void Magazine::print() const {
-    std::cout << "===== Magazine =====" << std::endl;
+void Magazine::print() const
+{
+    std::cout << "===== 杂志 =====" << std::endl;
     printBaseInfo();
-    std::cout << "Issue: " << issue << std::endl;
+    std::cout << "期号: " << issue << std::endl;
 }
 
-// 杂志归还
-void Magazine::returnOne() {
+// 杂志归还：恢复可借数量，并归入期刊区
+void Magazine::returnOne()
+{
     Book::returnOne();
-    std::cout << "  >> Magazine: returned to periodical reading area, sorted by issue." << std::endl;
+    std::cout << "  >> 杂志：已归还到期刊阅览区，按期号整理。" << std::endl;
 }
 
-// 子类 getter 实现
 std::string Magazine::getIssue() const { return issue; }
 
-// ========== 派生类EBook ==========
-EBook::EBook() : fileSize(0) {}
+// ============================================================
+// 派生类 EBook 的实现
+// ============================================================
+EBook::EBook() : fileSize(0.0) {}
 
-void EBook::initEBook(const std::string& n, const std::string& id, const std::string& pub, double p, int total, double fs, const std::string& fmt)
+void EBook::initEBook(const std::string& n, const std::string& id,
+                      const std::string& pub, double p, int total,
+                      double fs, const std::string& fmt)
 {
     initData(n, id, pub, p, total);
     fileSize = fs;
     format = fmt;
 }
 
-std::string EBook::getType() const {
-    return "E-Book";
+std::string EBook::getType() const
+{
+    return "电子书";
 }
 
-void EBook::print() const {
-    std::cout << "===== E-Book =====" << std::endl;
+void EBook::print() const
+{
+    std::cout << "===== 电子书 =====" << std::endl;
     printBaseInfo();
-    std::cout << "File size: " << fileSize << " MB" << std::endl;
-    std::cout << "Format: " << format << std::endl;
+    std::cout << "文件大小: " << fileSize << " MB" << std::endl;
+    std::cout << "文件格式: " << format << std::endl;
 }
 
-// 电子书归还
-void EBook::returnOne() {
+// 电子书归还：恢复可借数量，但不需要上架，只收回访问权限
+void EBook::returnOne()
+{
     Book::returnOne();
-    std::cout << "  >> E-resource: access revoked, available for next borrow immediately." << std::endl;
+    std::cout << "  >> 电子资源：已收回访问权限，可立即再次借阅。" << std::endl;
 }
 
-// 子类 getter 实现
 double EBook::getFileSize() const { return fileSize; }
 std::string EBook::getFormat() const { return format; }
-
-void Book::editInfo(const std::string& newName, const std::string& newPub, double newPrice)
-{
-    bookName = newName;
-    publisher = newPub;
-    price = newPrice;
-}

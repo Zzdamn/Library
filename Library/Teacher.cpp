@@ -1,47 +1,15 @@
-#pragma execution_character_set("utf-8")
-#include "Teacher.h"
+ï»¿#include "Teacher.h"
 
-Teacher::Teacher() {
+Teacher::Teacher()
+{
     maxBorrow = 10;
+    role = "æ•™å¸ˆ";
 }
 
-void Teacher::initTeacher(const std::string& id, const std::string& name, const std::string& dep) {
-    stuId = id;
-    stuName = name;
-    department = dep;
-    maxBorrow = 10;
-    borrowBooks.clear();
-}
-
-bool Teacher::borrowBook(Book* book) {
-    if (!book->getStatus())
-    {
-        std::cout << "[½ÌÊ¦Í¨µÀ] Borrow failed: resource not available." << std::endl;
-        return false;
-    }
-    if (borrowBooks.size() >= maxBorrow)
-    {
-        std::cout << "[½ÌÊ¦Í¨µÀ] Borrow failed: reached teacher borrow limit." << std::endl;
-        return false;
-    }
-
-    borrowBooks.push_back(book);
-    book->borrowOne();
-    std::cout << "[½ÌÊ¦Í¨µÀ] Borrow success: " << book->getBookName() << std::endl;
-    return true;
-}
-
-bool Teacher::returnBook(Book* book) {
-    for (auto it = borrowBooks.begin(); it != borrowBooks.end(); ++it)
-    {
-        if ((*it)->getIsbn() == book->getIsbn())
-        {
-            book->returnOne();
-            borrowBooks.erase(it);
-            std::cout << "[½ÌÊ¦Í¨µÀ] Return success: " << book->getBookName() << std::endl;
-            return true;
-        }
-    }
-    std::cout << "[½ÌÊ¦Í¨µÀ] Return failed: you did not borrow this resource." << std::endl;
-    return false;
+void Teacher::initTeacher(const std::string& id, const std::string& name,
+                          const std::string& dep)
+{
+    // å¤ç”¨åŸºç±»çš„åˆå§‹åŒ–é€»è¾‘ï¼Œå†è¦†ç›–æ•™å¸ˆä¸“å±žçš„ä¸¤ä¸ªæ•°æ®
+    initStudent(id, name, dep, 10);
+    role = "æ•™å¸ˆ";
 }
