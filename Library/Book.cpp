@@ -7,31 +7,31 @@
 // ============================================================
 Book::Book() : price(0.0), totalCount(0), availableCount(0) {}
 
-Book::~Book() {}
-
-void Book::initData(const std::string& n, const std::string& id,
-                    const std::string& pub, double p, int total)
+Book::Book(const std::string& n, const std::string& id,
+           const std::string& aut, const std::string& pub,
+           const std::string& code, double p, int total)
+    : bookName(n), isbn(id), author(aut), publisher(pub), barcode(code),
+      price(p), totalCount(total), availableCount(total)
 {
-    bookName = n;
-    isbn = id;
-    publisher = pub;
-    price = p;
-    totalCount = total;
-    availableCount = total;     // 新入库的资源默认全部可借
 }
+
+Book::~Book() {}
 
 std::string Book::getIsbn() const { return isbn; }
 std::string Book::getBookName() const { return bookName; }
+std::string Book::getAuthor() const { return author; }
 std::string Book::getPublisher() const { return publisher; }
+std::string Book::getBarcode() const { return barcode; }
 double Book::getPrice() const { return price; }
 int Book::getTotalCount() const { return totalCount; }
 int Book::getAvailableCount() const { return availableCount; }
 bool Book::getStatus() const { return availableCount > 0; }
 
-void Book::editInfo(const std::string& newName,
+void Book::editInfo(const std::string& newName, const std::string& newAuthor,
                     const std::string& newPub, double newPrice)
 {
     bookName = newName;
+    author = newAuthor;
     publisher = newPub;
     price = newPrice;
 }
@@ -72,15 +72,32 @@ void Book::returnOne()
     }
 }
 
+bool Book::isValidIsbn(const std::string& code)
+{
+    // 课程项目采用简化规则：4~17 位数字，兼容 1001 这类自编书号和标准 ISBN
+    if (code.size() < 4 || code.size() > 17) {
+        return false;
+    }
+    for (char ch : code) {
+        if (ch < '0' || ch > '9') {
+            return false;
+        }
+    }
+    return true;
+}
+
 void Book::printBaseInfo() const
 {
     std::cout << "类型: " << getType() << std::endl;
     std::cout << "书名: " << bookName << std::endl;
+    std::cout << "作者: " << author << std::endl;
     std::cout << "ISBN: " << isbn << std::endl;
+    std::cout << "条码号: " << barcode << std::endl;
     std::cout << "出版社: " << publisher << std::endl;
     std::cout << "价格: " << price << " 元" << std::endl;
     std::cout << "馆藏总数: " << totalCount
               << "，可借数量: " << availableCount << std::endl;
+    std::cout << "可借状态: " << (availableCount > 0 ? "可借" : "不可借") << std::endl;
 }
 
 // ============================================================
@@ -88,12 +105,11 @@ void Book::printBaseInfo() const
 // ============================================================
 GeneralBook::GeneralBook() : pageNum(0) {}
 
-void GeneralBook::initGeneralBook(const std::string& n, const std::string& id,
-                                  const std::string& pub, double p,
-                                  int total, int pg)
+GeneralBook::GeneralBook(const std::string& n, const std::string& id,
+                         const std::string& aut, const std::string& pub,
+                         const std::string& code, double p, int total, int pg)
+    : Book(n, id, aut, pub, code, p, total), pageNum(pg)
 {
-    initData(n, id, pub, p, total);
-    pageNum = pg;
 }
 
 std::string GeneralBook::getType() const
@@ -122,12 +138,12 @@ int GeneralBook::getPageNum() const { return pageNum; }
 // ============================================================
 Magazine::Magazine() {}
 
-void Magazine::initMagazine(const std::string& n, const std::string& id,
-                            const std::string& pub, double p, int total,
-                            const std::string& iss)
+Magazine::Magazine(const std::string& n, const std::string& id,
+                   const std::string& aut, const std::string& pub,
+                   const std::string& code, double p, int total,
+                   const std::string& iss)
+    : Book(n, id, aut, pub, code, p, total), issue(iss)
 {
-    initData(n, id, pub, p, total);
-    issue = iss;
 }
 
 std::string Magazine::getType() const
@@ -156,13 +172,12 @@ std::string Magazine::getIssue() const { return issue; }
 // ============================================================
 EBook::EBook() : fileSize(0.0) {}
 
-void EBook::initEBook(const std::string& n, const std::string& id,
-                      const std::string& pub, double p, int total,
-                      double fs, const std::string& fmt)
+EBook::EBook(const std::string& n, const std::string& id,
+             const std::string& aut, const std::string& pub,
+             const std::string& code, double p, int total,
+             double fs, const std::string& fmt)
+    : Book(n, id, aut, pub, code, p, total), fileSize(fs), format(fmt)
 {
-    initData(n, id, pub, p, total);
-    fileSize = fs;
-    format = fmt;
 }
 
 std::string EBook::getType() const

@@ -1,13 +1,53 @@
 ﻿#include <iostream>
 #include <string>
-#include <vector>
 
 #include <windows.h>
 
 #include "Book.h"
 #include "Library.h"
 #include "Student.h"
-#include "Teacher.h"
+#include "UserManager.h"
+
+// 读取一整行文本，支持书名、作者、姓名中的空格
+std::string readLine(const std::string& prompt)
+{
+    std::cout << prompt;
+    std::string text;
+    std::getline(std::cin >> std::ws, text);
+    return text;
+}
+
+// 读取整数，输入非数字时提示重输
+int readInt(const std::string& prompt)
+{
+    int value = 0;
+    while (true) {
+        std::cout << prompt;
+        if (std::cin >> value) {
+            std::cin.ignore(10000, '\n');
+            return value;
+        }
+        std::cin.clear();
+        std::cin.ignore(10000, '\n');
+        std::cout << "输入无效，请输入数字。" << std::endl;
+    }
+}
+
+// 读取小数，输入非数字时提示重输
+double readDouble(const std::string& prompt)
+{
+    double value = 0.0;
+    while (true) {
+        std::cout << prompt;
+        if (std::cin >> value) {
+            std::cin.ignore(10000, '\n');
+            return value;
+        }
+        std::cin.clear();
+        std::cin.ignore(10000, '\n');
+        std::cout << "输入无效，请输入数字。" << std::endl;
+    }
+}
 
 // 打印主菜单：main 只负责菜单、调度和打印
 void printMenu()
@@ -29,7 +69,59 @@ void printMenu()
     std::cout << "14. 修改用户信息" << std::endl;
     std::cout << "15. 修改图书信息" << std::endl;
     std::cout << "16. 显示全部用户" << std::endl;
+    std::cout << "17. 删除用户" << std::endl;
+    std::cout << "18. 模拟逾期（答辩演示）" << std::endl;
     std::cout << "0. 退出系统" << std::endl;
+}
+
+// 按用户编号借书，并校验用户身份
+void borrowForUser(Library& lib, UserManager& users, const std::string& role)
+{
+    std::string userId = readLine("请输入" + role + "编号: ");
+    Student* user = users.findUser(userId);
+    if (user == nullptr) {
+        std::cout << "未找到该用户。" << std::endl;
+        return;
+    }
+    if (user->getRole() != role) {
+        std::cout << "该编号不是" << role << "。" << std::endl;
+        return;
+    }
+    std::string isbn = readLine("请输入要借阅的 ISBN: ");
+    lib.borrowResource(isbn, *user);
+}
+
+// 按用户编号还书，并校验用户身份
+void returnForUser(Library& lib, UserManager& users, const std::string& role)
+{
+    std::string userId = readLine("请输入" + role + "编号: ");
+    Student* user = users.findUser(userId);
+    if (user == nullptr) {
+        std::cout << "未找到该用户。" << std::endl;
+        return;
+    }
+    if (user->getRole() != role) {
+        std::cout << "该编号不是" << role << "。" << std::endl;
+        return;
+    }
+    std::string isbn = readLine("请输入要归还的 ISBN: ");
+    lib.returnResource(isbn, *user);
+}
+
+// 按用户编号查看借阅信息
+void showUserFor(UserManager& users, const std::string& role)
+{
+    std::string userId = readLine("请输入" + role + "编号: ");
+    Student* user = users.findUser(userId);
+    if (user == nullptr) {
+        std::cout << "未找到该用户。" << std::endl;
+        return;
+    }
+    if (user->getRole() != role) {
+        std::cout << "该编号不是" << role << "。" << std::endl;
+        return;
+    }
+    user->showStudentInfo();
 }
 
 int main()
@@ -39,88 +131,51 @@ int main()
     SetConsoleCP(65001);
 
     Library lib;
+    UserManager users;
 
-    // 借阅人统一用基类指针保存，便于菜单 16 遍历学生和教师
-    std::vector<Student*> users;
-
-    Student* stu = new Student();
-    stu->initStudent("2025001", "张三", "计算机学院", 3);
-    users.push_back(stu);
-
-    Teacher* tea = new Teacher();
-    tea->initTeacher("T2025001", "李老师", "计算机学院");
-    users.push_back(tea);
-
-    // 先尝试从文件加载；文件不存在或格式不正确时使用默认样例数据
+    // 先加载图书，再加载用户：用户借阅记录里的 ISBN 需要对应到书名
     if (!lib.loadFromFile("library_data.txt")) {
         lib.loadDefaultData();
     }
+    if (!users.loadFromFile("users_data.txt", lib)) {
+        users.addDefaultUsers();
+    }
 
-    int choice = -1;
     while (true) {
         printMenu();
-        std::cout << "请输入选项: ";
-
-        // 防止输入字母导致 cin 失效、菜单死循环
-        if (!(std::cin >> choice)) {
-            std::cin.clear();
-            std::cin.ignore(10000, '\n');
-            std::cout << "输入无效，请重新选择！" << std::endl;
-            continue;
-        }
+        int choice = readInt("请输入选项: ");
 
         if (choice == 0) {
             break;
         }
 
-        std::string isbn;
-        std::string name;
-        std::string pub;
-        int num = 0;
-        int type = 0;
-        double price = 0.0;
-
         switch (choice) {
         case 1: {
-            std::cout << "请选择资源类型（1-普通图书 2-杂志 3-电子书）: ";
-            std::cin >> type;
-            std::cout << "请输入 ISBN: ";
-            std::cin >> isbn;
-            std::cout << "请输入书名: ";
-            std::cin >> name;
-            std::cout << "请输入出版社: ";
-            std::cin >> pub;
-            std::cout << "请输入价格: ";
-            std::cin >> price;
-            std::cout << "请输入初始数量: ";
-            std::cin >> num;
+            int type = readInt("请选择资源类型（1-普通图书 2-杂志 3-电子书）: ");
+            std::string isbn = readLine("请输入 ISBN: ");
+            std::string barcode = readLine("请输入图书条码号: ");
+            std::string name = readLine("请输入书名: ");
+            std::string author = readLine("请输入作者: ");
+            std::string pub = readLine("请输入出版社: ");
+            double price = readDouble("请输入价格: ");
+            int count = readInt("请输入初始数量: ");
 
             if (type == 1) {
-                int page = 0;
-                std::cout << "请输入页数: ";
-                std::cin >> page;
-                GeneralBook* gb = new GeneralBook();
-                gb->initGeneralBook(name, isbn, pub, price, num, page);
-                lib.addResource(gb);
+                int page = readInt("请输入页数: ");
+                lib.addResource(new GeneralBook(name, isbn, author, pub,
+                                                barcode, price, count, page));
             }
             else if (type == 2) {
-                std::string issue;
-                std::cout << "请输入期号: ";
-                std::cin >> issue;
-                Magazine* mg = new Magazine();
-                mg->initMagazine(name, isbn, pub, price, num, issue);
-                lib.addResource(mg);
+                std::string issue = readLine("请输入期号: ");
+                lib.addResource(new Magazine(name, isbn, author, pub,
+                                             barcode, price, count, issue));
             }
             else if (type == 3) {
-                double fileSize = 0.0;
-                std::string format;
-                std::cout << "请输入文件大小（MB）: ";
-                std::cin >> fileSize;
-                std::cout << "请输入文件格式: ";
-                std::cin >> format;
-                EBook* eb = new EBook();
-                eb->initEBook(name, isbn, pub, price, num, fileSize, format);
-                lib.addResource(eb);
+                double fileSize = readDouble("请输入文件大小（MB）: ");
+                std::string format = readLine("请输入文件格式: ");
+                lib.addResource(new EBook(name, isbn, author, pub,
+                                          barcode, price, count,
+                                          fileSize, format));
             }
             else {
                 std::cout << "资源类型无效！" << std::endl;
@@ -128,96 +183,72 @@ int main()
             break;
         }
 
-        case 2:
-            std::cout << "请输入 ISBN: ";
-            std::cin >> isbn;
-            std::cout << "请输入增加数量: ";
-            std::cin >> num;
+        case 2: {
+            std::string isbn = readLine("请输入 ISBN: ");
+            int num = readInt("请输入增加数量: ");
             lib.addResourceCount(isbn, num);
             break;
+        }
 
-        case 3:
-            std::cout << "请输入 ISBN: ";
-            std::cin >> isbn;
+        case 3: {
+            std::string isbn = readLine("请输入 ISBN: ");
             lib.showResource(isbn);
             break;
+        }
 
         case 4:
             lib.showAllResources();
             break;
 
-        case 5:
-            std::cout << "请输入 ISBN: ";
-            std::cin >> isbn;
-            std::cout << "请输入减少数量: ";
-            std::cin >> num;
+        case 5: {
+            std::string isbn = readLine("请输入 ISBN: ");
+            int num = readInt("请输入减少数量: ");
             lib.reduceResourceCount(isbn, num);
             break;
+        }
 
-        case 6:
-            std::cout << "请输入 ISBN: ";
-            std::cin >> isbn;
+        case 6: {
+            std::string isbn = readLine("请输入 ISBN: ");
             lib.deleteResource(isbn);
             break;
+        }
 
         case 7:
-            std::cout << "请输入要借阅的 ISBN: ";
-            std::cin >> isbn;
-            lib.borrowResource(isbn, *stu);
+            borrowForUser(lib, users, "学生");
             break;
 
         case 8:
-            std::cout << "请输入要归还的 ISBN: ";
-            std::cin >> isbn;
-            lib.returnResource(isbn, *stu);
+            returnForUser(lib, users, "学生");
             break;
 
         case 9:
-            stu->showStudentInfo();
+            showUserFor(users, "学生");
             break;
 
         case 10:
-            std::cout << "请输入要借阅的 ISBN: ";
-            std::cin >> isbn;
-            lib.borrowResource(isbn, *tea);
+            borrowForUser(lib, users, "教师");
             break;
 
         case 11:
-            std::cout << "请输入要归还的 ISBN: ";
-            std::cin >> isbn;
-            lib.returnResource(isbn, *tea);
+            returnForUser(lib, users, "教师");
             break;
 
         case 12:
-            tea->showStudentInfo();
+            showUserFor(users, "教师");
             break;
 
         case 13: {
-            int userType = 0;
-            std::cout << "请选择用户类型（1-学生 2-教师）: ";
-            std::cin >> userType;
+            int type = readInt("请选择用户类型（1-学生 2-教师）: ");
+            std::string id = readLine("请输入编号: ");
+            std::string name = readLine("请输入姓名: ");
+            std::string dep = readLine("请输入院系: ");
+            int maxBorrow = readInt("请输入最大借阅数量: ");
 
-            std::string uid;
-            std::string uname;
-            std::string udep;
-            std::cout << "请输入编号: ";
-            std::cin >> uid;
-            std::cout << "请输入姓名: ";
-            std::cin >> uname;
-            std::cout << "请输入院系: ";
-            std::cin >> udep;
-
-            if (userType == 1) {
-                Student* newStu = new Student();
-                newStu->initStudent(uid, uname, udep, 3);
-                users.push_back(newStu);
-                std::cout << "学生添加成功。" << std::endl;
+            if (type == 1) {
+                users.addStudent(id, name, dep, maxBorrow);
             }
-            else if (userType == 2) {
-                Teacher* newTea = new Teacher();
-                newTea->initTeacher(uid, uname, udep);
-                users.push_back(newTea);
-                std::cout << "教师添加成功。" << std::endl;
+            else if (type == 2) {
+                users.addTeacher(id, name, dep, maxBorrow);
             }
             else {
                 std::cout << "用户类型无效！" << std::endl;
@@ -226,59 +257,55 @@ int main()
         }
 
         case 14: {
-            std::string editId;
-            std::cout << "请输入要修改的用户编号: ";
-            std::cin >> editId;
-
-            std::string newName;
-            std::string newDep;
-            std::cout << "请输入新姓名: ";
-            std::cin >> newName;
-            std::cout << "请输入新院系: ";
-            std::cin >> newDep;
-
-            bool found = false;
-            for (Student* user : users) {
-                if (user->getStuId() == editId) {
-                    user->editInfo(newName, newDep);
-                    found = true;
-                    break;
-                }
-            }
-            if (found) {
-                std::cout << "用户信息修改成功。" << std::endl;
-            }
-            else {
-                std::cout << "未找到该用户。" << std::endl;
-            }
+            std::string id = readLine("请输入要修改的用户编号: ");
+            std::string newName = readLine("请输入新姓名: ");
+            std::string newDep = readLine("请输入新院系: ");
+            int newMaxBorrow = readInt("请输入新的最大借阅数量: ");
+            users.editUser(id, newName, newDep, newMaxBorrow);
             break;
         }
 
         case 15: {
-            std::string editIsbn;
-            std::cout << "请输入要修改的 ISBN: ";
-            std::cin >> editIsbn;
-
-            std::string newName;
-            std::string newPub;
-            double newPrice = 0.0;
-            std::cout << "请输入新书名: ";
-            std::cin >> newName;
-            std::cout << "请输入新出版社: ";
-            std::cin >> newPub;
-            std::cout << "请输入新价格: ";
-            std::cin >> newPrice;
-
-            lib.editResource(editIsbn, newName, newPub, newPrice);
+            std::string isbn = readLine("请输入要修改的 ISBN: ");
+            std::string newName = readLine("请输入新书名: ");
+            std::string newAuthor = readLine("请输入新作者: ");
+            std::string newPub = readLine("请输入新出版社: ");
+            double newPrice = readDouble("请输入新价格: ");
+            lib.editResource(isbn, newName, newAuthor, newPub, newPrice);
             break;
         }
 
         case 16:
-            std::cout << "\n===== 全部用户 =====" << std::endl;
-            for (Student* user : users) {
-                user->showStudentInfo();
+            users.showAllUsers();
+            break;
+
+        case 17: {
+            std::string id = readLine("请输入要删除的用户编号: ");
+            users.deleteUser(id);
+            break;
+        }
+
+        case 18: {
+            std::string userId = readLine("请输入用户编号: ");
+            std::string isbn = readLine("请输入要模拟逾期的 ISBN: ");
+            int days = readInt("请输入模拟逾期天数: ");
+
+            Student* user = users.findUser(userId);
+            if (user == nullptr) {
+                std::cout << "未找到该用户。" << std::endl;
+            }
+            else if (!user->hasBorrowed(isbn)) {
+                std::cout << "该用户没有借阅这本书。" << std::endl;
+            }
+            else if (user->makeOverdue(isbn, days)) {
+                std::cout << "已将该借阅记录的应还日期改到 " << days
+                          << " 天前，请执行还书查看逾期罚款。" << std::endl;
+            }
+            else {
+                std::cout << "模拟逾期失败：天数必须大于 0。" << std::endl;
             }
             break;
+        }
 
         default:
             std::cout << "输入无效，请重新选择！" << std::endl;
@@ -286,14 +313,9 @@ int main()
         }
     }
 
-    // 退出前保存馆藏数据
+    // 退出前保存图书和用户数据
     lib.saveToFile("library_data.txt");
-
-    // 释放动态创建的借阅人对象
-    for (Student* user : users) {
-        delete user;
-    }
-    users.clear();
+    users.saveToFile("users_data.txt");
 
     std::cout << "系统已退出。" << std::endl;
     return 0;

@@ -1,5 +1,6 @@
 ﻿#include "Library.h"
 
+#include <ctime>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -41,6 +42,25 @@ void Library::addResource(Book* res)
     if (res == nullptr) {
         return;
     }
+
+    // 图书信息合法性校验
+    if (!Book::isValidIsbn(res->getIsbn())) {
+        std::cout << "添加失败：ISBN 必须是 4~17 位数字。" << std::endl;
+        delete res;
+        return;
+    }
+    if (res->getBookName().empty() || res->getAuthor().empty() ||
+        res->getPublisher().empty() || res->getBarcode().empty()) {
+        std::cout << "添加失败：书名、作者、出版社、条码号不能为空。" << std::endl;
+        delete res;
+        return;
+    }
+    if (res->getTotalCount() <= 0 || res->getPrice() < 0) {
+        std::cout << "添加失败：数量必须大于 0，价格不能为负数。" << std::endl;
+        delete res;
+        return;
+    }
+
     // ISBN 是唯一标识，重复添加会让查询和借还产生歧义
     if (findResource(res->getIsbn()) != nullptr) {
         std::cout << "添加失败：该 ISBN 已存在。" << std::endl;
@@ -116,6 +136,7 @@ bool Library::reduceResourceCount(const std::string& isbn, int num)
 }
 
 bool Library::editResource(const std::string& isbn, const std::string& newName,
+                           const std::string& newAuthor,
                            const std::string& newPub, double newPrice)
 {
     Book* res = findResource(isbn);
@@ -123,7 +144,15 @@ bool Library::editResource(const std::string& isbn, const std::string& newName,
         std::cout << "未找到该图书。" << std::endl;
         return false;
     }
-    res->editInfo(newName, newPub, newPrice);
+    if (newName.empty() || newAuthor.empty() || newPub.empty()) {
+        std::cout << "修改失败：书名、作者、出版社不能为空。" << std::endl;
+        return false;
+    }
+    if (newPrice < 0) {
+        std::cout << "修改失败：价格不能为负数。" << std::endl;
+        return false;
+    }
+    res->editInfo(newName, newAuthor, newPub, newPrice);
     std::cout << "图书信息修改成功。" << std::endl;
     return true;
 }
@@ -135,7 +164,7 @@ bool Library::deleteResource(const std::string& isbn)
         std::cout << "未找到该资源，删除失败。" << std::endl;
         return false;
     }
-    // 还有副本被借出时不能删除，否则借阅人会保存悬空指针
+    // 还有副本被借出时不能删除，否则借阅记录会指向不存在的图书
     if (res->getAvailableCount() < res->getTotalCount()) {
         std::cout << "删除失败：有副本正在借出中。" << std::endl;
         return false;
@@ -182,14 +211,21 @@ bool Library::borrowResource(const std::string& isbn, Student& user)
                   << "] 借阅失败：该资源暂无可借副本。" << std::endl;
         return false;
     }
-    user.addBorrowRecord(res);
+
+    std::time_t now = std::time(nullptr);
+    std::time_t dueTime = now
+        + static_cast<std::time_t>(user.getLoanDays()) * 24 * 60 * 60;
+    user.addBorrowRecord(res, user.getLoanDays(), now);
+
     std::cout << "[" << channel << "] 借阅成功！书名: "
               << res->getBookName() << std::endl;
+    std::cout << "  借阅日期: " << formatDate(now)
+              << "，应还日期: " << formatDate(dueTime) << std::endl;
     return true;
 }
 
 // ============================================================
-// 还书业务：校验是否借过、恢复数量、执行子类差异化归还处理
+// 还书业务：校验是否借过、恢复数量、计算逾期和罚款
 // ============================================================
 bool Library::returnResource(const std::string& isbn, Student& user)
 {
@@ -200,29 +236,43 @@ bool Library::returnResource(const std::string& isbn, Student& user)
     }
 
     const std::string channel = user.getChannelName();
-
-    if (!user.hasBorrowed(isbn)) {
+    BorrowRecord record;
+    if (!user.findBorrowRecord(isbn, record)) {
         std::cout << "[" << channel
                   << "] 归还失败：你没有借阅该资源。" << std::endl;
         return false;
     }
 
+    std::time_t now = std::time(nullptr);
+    int overdueDays = calculateOverdueDays(record.dueTime, now);
+    double fine = calculateFine(record.dueTime, now, FINE_PER_DAY);
+
     // returnOne() 是虚函数：普通图书、杂志、电子书分别执行不同的归还流程
     res->returnOne();
-    user.removeBorrowRecord(isbn);
+    user.removeBorrowRecord(isbn, record);
+
     std::cout << "[" << channel << "] 归还成功！书名: "
               << res->getBookName() << std::endl;
+    std::cout << "  归还日期: " << formatDate(now);
+    if (overdueDays > 0) {
+        std::cout << "，逾期 " << overdueDays << " 天，罚款 "
+                  << fine << " 元。" << std::endl;
+    }
+    else {
+        std::cout << "，未逾期，无罚款。" << std::endl;
+    }
     return true;
 }
 
 // ============================================================
 // 文件持久化
-// 每行格式：类型|ISBN|书名|出版社|价格|总数|可借数|类型专属字段
-// 使用 '|' 分隔，书名、出版社、期号里可以包含空格
+// 每行格式：
+// 类型|ISBN|条码号|书名|作者|出版社|价格|总数|可借数|类型专属字段
+// 使用 '|' 分隔，书名、作者、出版社、期号里可以包含空格
 // ============================================================
 void Library::saveToFile(const std::string& filename) const
 {
-    std::cout << "正在保存数据到文件: " << filename << std::endl;
+    std::cout << "正在保存图书数据到文件: " << filename << std::endl;
     std::ofstream outFile(filename);
     if (!outFile.is_open()) {
         std::cout << "保存失败：无法打开文件。" << std::endl;
@@ -241,7 +291,9 @@ void Library::saveToFile(const std::string& filename) const
 
         outFile << typeId << "|"
                 << res->getIsbn() << "|"
+                << res->getBarcode() << "|"
                 << res->getBookName() << "|"
+                << res->getAuthor() << "|"
                 << res->getPublisher() << "|"
                 << res->getPrice() << "|"
                 << res->getTotalCount() << "|"
@@ -269,14 +321,14 @@ void Library::saveToFile(const std::string& filename) const
     }
 
     outFile.close();
-    std::cout << "数据保存成功。" << std::endl;
+    std::cout << "图书数据保存成功。" << std::endl;
 }
 
 bool Library::loadFromFile(const std::string& filename)
 {
     std::ifstream inFile(filename);
     if (!inFile.is_open()) {
-        std::cout << "提示：未找到数据文件，将加载默认样例数据。" << std::endl;
+        std::cout << "提示：未找到图书数据文件，将加载默认样例数据。" << std::endl;
         return false;
     }
 
@@ -312,20 +364,22 @@ bool Library::loadFromFile(const std::string& filename)
             fields.push_back(field);
         }
 
-        // 至少要有 7 个公共字段，格式不对就跳过这一行
-        if (fields.size() < 7) {
+        // 新格式至少要有 9 个公共字段
+        if (fields.size() < 9) {
             continue;
         }
 
         int typeId = toInt(fields[0]);
         std::string isbn = fields[1];
-        std::string name = fields[2];
-        std::string pub = fields[3];
-        double price = toDouble(fields[4]);
-        int total = toInt(fields[5]);
-        int available = toInt(fields[6]);
+        std::string barcode = fields[2];
+        std::string name = fields[3];
+        std::string author = fields[4];
+        std::string pub = fields[5];
+        double price = toDouble(fields[6]);
+        int total = toInt(fields[7]);
+        int available = toInt(fields[8]);
 
-        if (isbn.empty() || total <= 0) {
+        if (!Book::isValidIsbn(isbn) || total <= 0 || name.empty()) {
             continue;
         }
         if (available < 0) {
@@ -337,25 +391,21 @@ bool Library::loadFromFile(const std::string& filename)
 
         Book* newBook = nullptr;
 
-        if (typeId == 1 && fields.size() >= 8) {
-            GeneralBook* gb = new GeneralBook();
-            gb->initGeneralBook(name, isbn, pub, price, total, toInt(fields[7]));
-            newBook = gb;
+        if (typeId == 1 && fields.size() >= 10) {
+            newBook = new GeneralBook(name, isbn, author, pub, barcode,
+                                      price, total, toInt(fields[9]));
         }
-        else if (typeId == 2 && fields.size() >= 8) {
-            Magazine* mg = new Magazine();
-            mg->initMagazine(name, isbn, pub, price, total, fields[7]);
-            newBook = mg;
+        else if (typeId == 2 && fields.size() >= 10) {
+            newBook = new Magazine(name, isbn, author, pub, barcode,
+                                   price, total, fields[9]);
         }
-        else if (typeId == 3 && fields.size() >= 9) {
-            EBook* eb = new EBook();
-            eb->initEBook(name, isbn, pub, price, total,
-                          toDouble(fields[7]), fields[8]);
-            newBook = eb;
+        else if (typeId == 3 && fields.size() >= 11) {
+            newBook = new EBook(name, isbn, author, pub, barcode,
+                                price, total, toDouble(fields[9]), fields[10]);
         }
 
         if (newBook != nullptr) {
-            // 初始化后默认全部可借，这里把“已借出”的副本补扣掉
+            // 构造函数默认全部可借，这里把“已借出”的副本补扣掉
             for (int i = available; i < total; ++i) {
                 newBook->borrowOne();
             }
@@ -370,7 +420,7 @@ bool Library::loadFromFile(const std::string& filename)
         std::cout << "加载失败：没有有效记录，将加载默认样例数据。" << std::endl;
         return false;
     }
-    std::cout << "数据加载成功。" << std::endl;
+    std::cout << "图书数据加载成功。" << std::endl;
     return true;
 }
 
@@ -380,11 +430,14 @@ void Library::loadDefaultData()
         return;
     }
 
-    // 默认样例馆藏：类型、ISBN、书名、出版社、价格、总数、专属字段1、专属字段2
+    // 默认样例馆藏：
+    // 类型、ISBN、条码号、书名、作者、出版社、价格、总数、专属字段1、专属字段2
     struct DefaultBook {
         int type;
         const char* isbn;
+        const char* barcode;
         const char* name;
+        const char* author;
         const char* publisher;
         double price;
         int total;
@@ -393,42 +446,40 @@ void Library::loadDefaultData()
     };
 
     static const DefaultBook defaultBooks[] = {
-        {1, "1001", "C++ Programming Basics", "PT Press", 49.5, 5, "514", ""},
-        {1, "1002", "Data Structures and Algorithms", "Higher Education Press", 45.0, 4, "420", ""},
-        {1, "1003", "Operating System Concepts", "Machinery Industry Press", 68.0, 3, "560", ""},
-        {1, "1004", "Computer Networks", "Posts and Telecom Press", 55.0, 4, "480", ""},
-        {1, "1005", "Database System Concepts", "McGraw-Hill", 72.0, 3, "610", ""},
-        {1, "1006", "Software Engineering", "Tsinghua University Press", 39.8, 2, "380", ""},
-        {2, "2001", "Computer Journal", "CS Society", 30.0, 3, "2024 Issue 10", ""},
-        {2, "2002", "Software Engineer Monthly", "Software Press", 25.0, 2, "2024 Issue 9", ""},
-        {2, "2003", "AI Frontier", "AI Society", 35.0, 2, "2024 Issue 8", ""},
-        {2, "2004", "Network Security Weekly", "Security Press", 18.0, 4, "2024 Issue 12", ""},
-        {3, "3001", "Data Structures (eBook)", "Higher Education Press", 20.0, 10, "15.6", "PDF"},
-        {3, "3002", "Python Programming (eBook)", "People's Posts Press", 25.0, 8, "12.3", "EPUB"},
-        {3, "3003", "Machine Learning Basics (eBook)", "Springer", 30.0, 6, "22.0", "PDF"},
-        {3, "3004", "Linux Command Reference (eBook)", "O'Reilly", 18.0, 7, "8.5", "EPUB"},
-        {3, "3005", "Algorithm Design (eBook)", "Pearson", 28.0, 5, "18.2", "PDF"}
+        {1, "1001", "BC1001", "C++ Programming Basics", "Bjarne Stroustrup", "PT Press", 49.5, 5, "514", ""},
+        {1, "1002", "BC1002", "Data Structures and Algorithms", "Mark Allen Weiss", "Higher Education Press", 45.0, 4, "420", ""},
+        {1, "1003", "BC1003", "Operating System Concepts", "Abraham Silberschatz", "Machinery Industry Press", 68.0, 3, "560", ""},
+        {1, "1004", "BC1004", "Computer Networks", "Andrew Tanenbaum", "Posts and Telecom Press", 55.0, 4, "480", ""},
+        {1, "1005", "BC1005", "Database System Concepts", "Abraham Silberschatz", "McGraw-Hill", 72.0, 3, "610", ""},
+        {1, "1006", "BC1006", "Software Engineering", "Ian Sommerville", "Tsinghua University Press", 39.8, 2, "380", ""},
+        {2, "2001", "BC2001", "Computer Journal", "CS Society", "CS Society", 30.0, 3, "2024 Issue 10", ""},
+        {2, "2002", "BC2002", "Software Engineer Monthly", "Software Press", "Software Press", 25.0, 2, "2024 Issue 9", ""},
+        {2, "2003", "BC2003", "AI Frontier", "AI Society", "AI Society", 35.0, 2, "2024 Issue 8", ""},
+        {2, "2004", "BC2004", "Network Security Weekly", "Security Press", "Security Press", 18.0, 4, "2024 Issue 12", ""},
+        {3, "3001", "BC3001", "Data Structures (eBook)", "Mark Allen Weiss", "Higher Education Press", 20.0, 10, "15.6", "PDF"},
+        {3, "3002", "BC3002", "Python Programming (eBook)", "Eric Matthes", "People's Posts Press", 25.0, 8, "12.3", "EPUB"},
+        {3, "3003", "BC3003", "Machine Learning Basics (eBook)", "Tom Mitchell", "Springer", 30.0, 6, "22.0", "PDF"},
+        {3, "3004", "BC3004", "Linux Command Reference (eBook)", "Daniel Barrett", "O'Reilly", 18.0, 7, "8.5", "EPUB"},
+        {3, "3005", "BC3005", "Algorithm Design (eBook)", "Jon Kleinberg", "Pearson", 28.0, 5, "18.2", "PDF"}
     };
 
     for (const DefaultBook& record : defaultBooks) {
         if (record.type == 1) {
-            GeneralBook* book = new GeneralBook();
-            book->initGeneralBook(record.name, record.isbn, record.publisher,
-                                  record.price, record.total, toInt(record.extra1));
-            resourceList.push_back(book);
+            resourceList.push_back(new GeneralBook(
+                record.name, record.isbn, record.author, record.publisher,
+                record.barcode, record.price, record.total,
+                toInt(record.extra1)));
         }
         else if (record.type == 2) {
-            Magazine* book = new Magazine();
-            book->initMagazine(record.name, record.isbn, record.publisher,
-                               record.price, record.total, record.extra1);
-            resourceList.push_back(book);
+            resourceList.push_back(new Magazine(
+                record.name, record.isbn, record.author, record.publisher,
+                record.barcode, record.price, record.total, record.extra1));
         }
         else if (record.type == 3) {
-            EBook* book = new EBook();
-            book->initEBook(record.name, record.isbn, record.publisher,
-                            record.price, record.total,
-                            toDouble(record.extra1), record.extra2);
-            resourceList.push_back(book);
+            resourceList.push_back(new EBook(
+                record.name, record.isbn, record.author, record.publisher,
+                record.barcode, record.price, record.total,
+                toDouble(record.extra1), record.extra2));
         }
     }
 

@@ -10,33 +10,40 @@ class Book {
 protected:
     std::string bookName;       // 书名
     std::string isbn;           // ISBN，唯一标识
+    std::string author;         // 作者
     std::string publisher;      // 出版社
+    std::string barcode;        // 图书条码号
     double price;               // 价格
     int totalCount;             // 馆藏总本数
     int availableCount;         // 当前可借数量
+
+    // 默认构造函数：供派生类默认构造使用
+    Book();
+
+    // 带参构造函数：供派生类构造函数初始化公共数据
+    Book(const std::string& n, const std::string& id,
+         const std::string& aut, const std::string& pub,
+         const std::string& code, double p, int total);
 
     // 打印三种资源共有的信息，供子类 print() 复用
     void printBaseInfo() const;
 
 public:
-    Book();
     virtual ~Book();            // 用基类指针删除派生类对象时需要虚析构函数
-
-    // 初始化公共数据
-    void initData(const std::string& n, const std::string& id,
-                  const std::string& pub, double p, int total);
 
     // 常用 getter
     std::string getIsbn() const;
     std::string getBookName() const;
+    std::string getAuthor() const;
     std::string getPublisher() const;
+    std::string getBarcode() const;
     double getPrice() const;
     int getTotalCount() const;
     int getAvailableCount() const;
     bool getStatus() const;      // 是否还有可借副本
 
     // 修改图书信息：三种资源处理方式相同，不需要设为虚函数
-    void editInfo(const std::string& newName,
+    void editInfo(const std::string& newName, const std::string& newAuthor,
                   const std::string& newPub, double newPrice);
 
     // 增加 / 减少馆藏数量
@@ -53,6 +60,9 @@ public:
     // 纯虚函数：每个子类必须自己实现，用于多态打印和类型识别
     virtual void print() const = 0;
     virtual std::string getType() const = 0;
+
+    // ISBN 合法性校验：4~17 位数字
+    static bool isValidIsbn(const std::string& code);
 };
 
 // ------------------------------------------------------------
@@ -65,8 +75,9 @@ private:
 public:
     GeneralBook();
 
-    void initGeneralBook(const std::string& n, const std::string& id,
-                         const std::string& pub, double p, int total, int pg);
+    GeneralBook(const std::string& n, const std::string& id,
+                const std::string& aut, const std::string& pub,
+                const std::string& code, double p, int total, int pg);
 
     void print() const override;
     std::string getType() const override;
@@ -85,9 +96,10 @@ private:
 public:
     Magazine();
 
-    void initMagazine(const std::string& n, const std::string& id,
-                      const std::string& pub, double p, int total,
-                      const std::string& iss);
+    Magazine(const std::string& n, const std::string& id,
+             const std::string& aut, const std::string& pub,
+             const std::string& code, double p, int total,
+             const std::string& iss);
 
     void print() const override;
     std::string getType() const override;
@@ -107,9 +119,10 @@ private:
 public:
     EBook();
 
-    void initEBook(const std::string& n, const std::string& id,
-                   const std::string& pub, double p, int total,
-                   double fs, const std::string& fmt);
+    EBook(const std::string& n, const std::string& id,
+          const std::string& aut, const std::string& pub,
+          const std::string& code, double p, int total,
+          double fs, const std::string& fmt);
 
     void print() const override;
     std::string getType() const override;

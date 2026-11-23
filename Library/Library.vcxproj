@@ -144,14 +144,18 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="Book.h" />
+    <ClInclude Include="BorrowRecord.h" />
     <ClInclude Include="Library.h" />
     <ClInclude Include="Student.h" />
     <ClInclude Include="Teacher.h" />
+    <ClInclude Include="UserManager.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Book.cpp" />
+    <ClCompile Include="BorrowRecord.cpp" />
     <ClCompile Include="Library.cpp" />
     <ClCompile Include="Student.cpp" />
+    <ClCompile Include="UserManager.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Teacher.cpp" />
   </ItemGroup>

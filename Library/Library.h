@@ -28,6 +28,7 @@ public:
     void showAllResources() const;
     bool reduceResourceCount(const std::string& isbn, int num);
     bool editResource(const std::string& isbn, const std::string& newName,
+                      const std::string& newAuthor,
                       const std::string& newPub, double newPrice);
     bool deleteResource(const std::string& isbn);
 
