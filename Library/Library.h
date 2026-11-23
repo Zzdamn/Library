@@ -32,9 +32,14 @@ public:
                       const std::string& newPub, double newPrice);
     bool deleteResource(const std::string& isbn);
 
-    // 借书 / 还书业务统一封装在 Library 中
+    // 扩展功能：按书名/作者模糊查询、馆藏统计
+    void searchResources(const std::string& keyword) const;
+    void showStatistics() const;
+
+    // 借书 / 还书 / 续借业务统一封装在 Library 中
     bool borrowResource(const std::string& isbn, Student& user);
     bool returnResource(const std::string& isbn, Student& user);
+    bool renewResource(const std::string& isbn, Student& user);
 
     // 文件持久化
     bool loadFromFile(const std::string& filename);

@@ -63,9 +63,9 @@ bool Book::borrowOne()
     return true;
 }
 
-// 归还：虚函数的基类默认实现，只负责恢复可借数量；
-// 具体资源的不同处理由子类 returnOne() 完成。
-void Book::returnOne()
+// 归还时的公共计数：三种资源都一样，子类 returnOne() 先调用它，
+// 再执行各自的差异化处理。
+void Book::restoreAvailableCount()
 {
     if (availableCount < totalCount) {
         ++availableCount;
@@ -127,7 +127,7 @@ void GeneralBook::print() const
 // 普通图书归还：先恢复可借数量，再模拟检查并上架
 void GeneralBook::returnOne()
 {
-    Book::returnOne();
+    restoreAvailableCount();
     std::cout << "  >> 普通图书：已检查图书状态，上架到对应区域。" << std::endl;
 }
 
@@ -161,7 +161,7 @@ void Magazine::print() const
 // 杂志归还：恢复可借数量，并归入期刊区
 void Magazine::returnOne()
 {
-    Book::returnOne();
+    restoreAvailableCount();
     std::cout << "  >> 杂志：已归还到期刊阅览区，按期号整理。" << std::endl;
 }
 
@@ -196,7 +196,7 @@ void EBook::print() const
 // 电子书归还：恢复可借数量，但不需要上架，只收回访问权限
 void EBook::returnOne()
 {
-    Book::returnOne();
+    restoreAvailableCount();
     std::cout << "  >> 电子资源：已收回访问权限，可立即再次借阅。" << std::endl;
 }
 

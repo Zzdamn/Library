@@ -71,6 +71,10 @@ void printMenu()
     std::cout << "16. 显示全部用户" << std::endl;
     std::cout << "17. 删除用户" << std::endl;
     std::cout << "18. 模拟逾期（答辩演示）" << std::endl;
+    std::cout << "19. 按书名/作者查询" << std::endl;
+    std::cout << "20. 续借" << std::endl;
+    std::cout << "21. 馆藏统计" << std::endl;
+    std::cout << "22. 逾期名单" << std::endl;
     std::cout << "0. 退出系统" << std::endl;
 }
 
@@ -306,6 +310,32 @@ int main()
             }
             break;
         }
+
+        case 19: {
+            std::string keyword = readLine("请输入书名或作者关键词: ");
+            lib.searchResources(keyword);
+            break;
+        }
+
+        case 20: {
+            std::string userId = readLine("请输入用户编号: ");
+            Student* user = users.findUser(userId);
+            if (user == nullptr) {
+                std::cout << "未找到该用户。" << std::endl;
+                break;
+            }
+            std::string isbn = readLine("请输入要续借的 ISBN: ");
+            lib.renewResource(isbn, *user);
+            break;
+        }
+
+        case 21:
+            lib.showStatistics();
+            break;
+
+        case 22:
+            users.showOverdueUsers();
+            break;
 
         default:
             std::cout << "输入无效，请重新选择！" << std::endl;

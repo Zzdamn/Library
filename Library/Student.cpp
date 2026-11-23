@@ -74,13 +74,15 @@ void Student::addBorrowRecord(Book* book, int days, std::time_t now)
 }
 
 void Student::addBorrowRecord(const std::string& isbn, const std::string& bookName,
-                              std::time_t borrowTime, std::time_t dueTime)
+                              std::time_t borrowTime, std::time_t dueTime,
+                              int renewCount)
 {
     BorrowRecord record;
     record.isbn = isbn;
     record.bookName = bookName;
     record.borrowTime = borrowTime;
     record.dueTime = dueTime;
+    record.renewCount = renewCount;
     borrowBooks.push_back(record);
 }
 
@@ -112,6 +114,21 @@ bool Student::removeBorrowRecord(const std::string& isbn, BorrowRecord& record)
         if (it->isbn == isbn) {
             record = *it;
             borrowBooks.erase(it);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Student::renewBorrowRecord(const std::string& isbn, int days)
+{
+    if (days <= 0) {
+        return false;
+    }
+    for (BorrowRecord& record : borrowBooks) {
+        if (record.isbn == isbn) {
+            record.renewCount++;
+            record.dueTime += static_cast<std::time_t>(days) * 24 * 60 * 60;
             return true;
         }
     }
@@ -171,7 +188,8 @@ void Student::showStudentInfo() const
         std::cout << "  " << record.bookName
                   << " | ISBN: " << record.isbn << std::endl;
         std::cout << "    借阅日期: " << formatDate(record.borrowTime)
-                  << "，应还日期: " << formatDate(record.dueTime);
+                  << "，应还日期: " << formatDate(record.dueTime)
+                  << "，已续借 " << record.renewCount << " 次";
 
         int overdueDays = calculateOverdueDays(record.dueTime, now);
         if (overdueDays > 0) {

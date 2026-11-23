@@ -28,6 +28,9 @@ protected:
     // 打印三种资源共有的信息，供子类 print() 复用
     void printBaseInfo() const;
 
+    // 归还时的公共计数逻辑：三种资源都一样，供子类 returnOne() 调用
+    void restoreAvailableCount();
+
 public:
     virtual ~Book();            // 用基类指针删除派生类对象时需要虚析构函数
 
@@ -54,8 +57,9 @@ public:
     // 因此不设为虚函数，只在基类实现，子类不重复编写。
     bool borrowOne();
 
-    // 归还一本：不同资源归还后的处理不同，设为虚函数由子类重写。
-    virtual void returnOne();
+    // 归还一本：不同资源归还后的处理不同，设为纯虚函数，
+    // 强制每个子类实现，避免子类漏写时静默使用基类版本。
+    virtual void returnOne() = 0;
 
     // 纯虚函数：每个子类必须自己实现，用于多态打印和类型识别
     virtual void print() const = 0;

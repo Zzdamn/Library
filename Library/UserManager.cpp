@@ -153,6 +153,42 @@ void UserManager::showAllUsers() const
     }
 }
 
+void UserManager::showOverdueUsers() const
+{
+    std::time_t now = std::time(nullptr);
+    int overdueCount = 0;
+    double totalFine = 0.0;
+
+    std::cout << "\n===== 逾期名单 =====" << std::endl;
+    for (Student* user : users) {
+        for (const BorrowRecord& record : user->getBorrowRecords()) {
+            int overdueDays = calculateOverdueDays(record.dueTime, now);
+            if (overdueDays <= 0) {
+                continue;
+            }
+            double fine = calculateFine(record.dueTime, now, FINE_PER_DAY);
+            ++overdueCount;
+            totalFine += fine;
+            std::cout << "用户: " << user->getStuName()
+                      << "（" << user->getRole() << " " << user->getStuId()
+                      << "）" << std::endl;
+            std::cout << "  图书: " << record.bookName
+                      << " | ISBN: " << record.isbn << std::endl;
+            std::cout << "  应还日期: " << formatDate(record.dueTime)
+                      << "，已逾期 " << overdueDays << " 天，罚款 "
+                      << fine << " 元" << std::endl;
+        }
+    }
+
+    if (overdueCount == 0) {
+        std::cout << "当前没有逾期记录。" << std::endl;
+    }
+    else {
+        std::cout << "共 " << overdueCount << " 条逾期记录，合计罚款 "
+                  << totalFine << " 元。" << std::endl;
+    }
+}
+
 bool UserManager::editUser(const std::string& id, const std::string& newName,
                            const std::string& newDep, int newMaxBorrow)
 {
@@ -219,6 +255,7 @@ bool UserManager::loadFromFile(const std::string& filename, const Library& lib)
         std::string isbn;
         std::time_t borrowTime;
         std::time_t dueTime;
+        int renewCount;
     };
 
     std::vector<UserLine> userLines;
@@ -265,6 +302,7 @@ bool UserManager::loadFromFile(const std::string& filename, const Library& lib)
             item.isbn = fields[2];
             item.borrowTime = toTimeT(fields[3]);
             item.dueTime = toTimeT(fields[4]);
+            item.renewCount = (fields.size() >= 6) ? toInt(fields[5]) : 0;
             if (!item.userId.empty() && !item.isbn.empty()) {
                 borrowLines.push_back(item);
             }
@@ -301,7 +339,8 @@ bool UserManager::loadFromFile(const std::string& filename, const Library& lib)
         Book* book = lib.findResource(item.isbn);
         std::string bookName = (book != nullptr) ? book->getBookName() : "未知图书";
         user->addBorrowRecord(item.isbn, bookName,
-                              item.borrowTime, item.dueTime);
+                              item.borrowTime, item.dueTime,
+                              item.renewCount);
     }
 
     std::cout << "用户数据加载成功。" << std::endl;
@@ -331,7 +370,8 @@ void UserManager::saveToFile(const std::string& filename) const
             outFile << "B|" << user->getStuId() << "|"
                     << record.isbn << "|"
                     << record.borrowTime << "|"
-                    << record.dueTime << std::endl;
+                    << record.dueTime << "|"
+                    << record.renewCount << std::endl;
         }
     }
 

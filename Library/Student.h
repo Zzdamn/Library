@@ -47,10 +47,12 @@ public:
     bool canBorrowMore() const;                       // 是否还没达到上限
     void addBorrowRecord(Book* book, int loanDays, std::time_t now);
     void addBorrowRecord(const std::string& isbn, const std::string& bookName,
-                         std::time_t borrowTime, std::time_t dueTime);
+                         std::time_t borrowTime, std::time_t dueTime,
+                         int renewCount = 0);
     bool hasBorrowed(const std::string& isbn) const;  // 是否借过这本书
     bool findBorrowRecord(const std::string& isbn, BorrowRecord& record) const;
     bool removeBorrowRecord(const std::string& isbn, BorrowRecord& record);
+    bool renewBorrowRecord(const std::string& isbn, int days); // 续借一次
     bool hasBorrowedBooks() const;
     std::size_t getBorrowCount() const;
     const std::vector<BorrowRecord>& getBorrowRecords() const;

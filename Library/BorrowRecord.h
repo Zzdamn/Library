@@ -15,8 +15,9 @@ struct BorrowRecord {
     std::string bookName;       // 借阅时的书名快照
     std::time_t borrowTime;     // 借阅时间
     std::time_t dueTime;        // 应还时间
+    int renewCount;             // 已续借次数（每本书最多续借 1 次）
 
-    BorrowRecord() : borrowTime(0), dueTime(0) {}
+    BorrowRecord() : borrowTime(0), dueTime(0), renewCount(0) {}
 };
 
 // 时间格式化，例如 2026-11-23

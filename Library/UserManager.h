@@ -32,6 +32,7 @@ public:
     Student* findUser(const std::string& id) const;
     void showUser(const std::string& id) const;
     void showAllUsers() const;
+    void showOverdueUsers() const;   // 扩展功能：逾期名单
 
     bool editUser(const std::string& id, const std::string& newName,
                   const std::string& newDep, int newMaxBorrow);

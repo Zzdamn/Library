@@ -181,6 +181,79 @@ bool Library::deleteResource(const std::string& isbn)
 }
 
 // ============================================================
+// 扩展功能：按书名/作者模糊查询
+// ============================================================
+void Library::searchResources(const std::string& keyword) const
+{
+    if (keyword.empty()) {
+        std::cout << "查询关键词不能为空。" << std::endl;
+        return;
+    }
+
+    std::cout << "\n===== 查询结果 =====" << std::endl;
+    int foundCount = 0;
+    for (Book* res : resourceList) {
+        if (res->getBookName().find(keyword) != std::string::npos ||
+            res->getAuthor().find(keyword) != std::string::npos) {
+            res->print();
+            std::cout << "-------------------------" << std::endl;
+            ++foundCount;
+        }
+    }
+
+    if (foundCount == 0) {
+        std::cout << "未找到匹配的图书。" << std::endl;
+    }
+    else {
+        std::cout << "共找到 " << foundCount << " 本匹配图书。" << std::endl;
+    }
+}
+
+// ============================================================
+// 扩展功能：馆藏统计
+// ============================================================
+void Library::showStatistics() const
+{
+    int generalTitles = 0, magazineTitles = 0, ebookTitles = 0;
+    int generalTotal = 0, magazineTotal = 0, ebookTotal = 0;
+    int generalAvailable = 0, magazineAvailable = 0, ebookAvailable = 0;
+
+    for (Book* res : resourceList) {
+        std::string type = res->getType();
+        if (type == "普通图书") {
+            ++generalTitles;
+            generalTotal += res->getTotalCount();
+            generalAvailable += res->getAvailableCount();
+        }
+        else if (type == "杂志") {
+            ++magazineTitles;
+            magazineTotal += res->getTotalCount();
+            magazineAvailable += res->getAvailableCount();
+        }
+        else if (type == "电子书") {
+            ++ebookTitles;
+            ebookTotal += res->getTotalCount();
+            ebookAvailable += res->getAvailableCount();
+        }
+    }
+
+    int totalTitles = generalTitles + magazineTitles + ebookTitles;
+    int totalCopies = generalTotal + magazineTotal + ebookTotal;
+    int totalAvailable = generalAvailable + magazineAvailable + ebookAvailable;
+
+    std::cout << "\n===== 馆藏统计 =====" << std::endl;
+    std::cout << "普通图书: " << generalTitles << " 种，总藏 "
+              << generalTotal << " 本，可借 " << generalAvailable << " 本" << std::endl;
+    std::cout << "杂志: " << magazineTitles << " 种，总藏 "
+              << magazineTotal << " 本，可借 " << magazineAvailable << " 本" << std::endl;
+    std::cout << "电子书: " << ebookTitles << " 种，总藏 "
+              << ebookTotal << " 本，可借 " << ebookAvailable << " 本" << std::endl;
+    std::cout << "合计: " << totalTitles << " 种，总藏 "
+              << totalCopies << " 本，可借 " << totalAvailable
+              << " 本，借出 " << (totalCopies - totalAvailable) << " 本" << std::endl;
+}
+
+// ============================================================
 // 借书业务：查找、余量校验、借阅上限校验、更新数量、记录借阅
 // ============================================================
 bool Library::borrowResource(const std::string& isbn, Student& user)
@@ -247,7 +320,7 @@ bool Library::returnResource(const std::string& isbn, Student& user)
     int overdueDays = calculateOverdueDays(record.dueTime, now);
     double fine = calculateFine(record.dueTime, now, FINE_PER_DAY);
 
-    // returnOne() 是虚函数：普通图书、杂志、电子书分别执行不同的归还流程
+    // returnOne() 是纯虚函数：普通图书、杂志、电子书必须各自实现归还流程
     res->returnOne();
     user.removeBorrowRecord(isbn, record);
 
@@ -261,6 +334,52 @@ bool Library::returnResource(const std::string& isbn, Student& user)
     else {
         std::cout << "，未逾期，无罚款。" << std::endl;
     }
+    return true;
+}
+
+// ============================================================
+// 扩展功能：续借（未逾期且每本书只能续借一次）
+// ============================================================
+bool Library::renewResource(const std::string& isbn, Student& user)
+{
+    Book* res = findResource(isbn);
+    if (res == nullptr) {
+        std::cout << "未找到该资源！" << std::endl;
+        return false;
+    }
+
+    const std::string channel = user.getChannelName();
+    BorrowRecord record;
+    if (!user.findBorrowRecord(isbn, record)) {
+        std::cout << "[" << channel
+                  << "] 续借失败：你没有借阅该资源。" << std::endl;
+        return false;
+    }
+
+    std::time_t now = std::time(nullptr);
+    if (calculateOverdueDays(record.dueTime, now) > 0) {
+        std::cout << "[" << channel
+                  << "] 续借失败：该图书已逾期，请先归还并缴纳罚款。"
+                  << std::endl;
+        return false;
+    }
+    if (record.renewCount >= 1) {
+        std::cout << "[" << channel
+                  << "] 续借失败：每本图书只能续借一次。" << std::endl;
+        return false;
+    }
+
+    if (!user.renewBorrowRecord(isbn, user.getLoanDays())) {
+        std::cout << "[" << channel << "] 续借失败。" << std::endl;
+        return false;
+    }
+
+    std::time_t newDueTime = record.dueTime
+        + static_cast<std::time_t>(user.getLoanDays()) * 24 * 60 * 60;
+    std::cout << "[" << channel << "] 续借成功！书名: "
+              << res->getBookName() << std::endl;
+    std::cout << "  新应还日期: " << formatDate(newDueTime)
+              << "，本次借阅已续借 1 次。" << std::endl;
     return true;
 }
 
