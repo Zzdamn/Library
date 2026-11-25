@@ -1,72 +1,77 @@
-﻿#pragma once
+#pragma once
 
 #include <string>
 
 // ============================================================
-// 抽象基类 Book：封装所有馆藏资源的公共属性和公共操作
+// 抽象基类 Book：表示“一册可借阅的实体馆藏”，而不是书目
+//
+// 设计依据：
+// 1. 条码号 barcode 唯一标识一册书，同一 ISBN/书名可以有多册；
+// 2. 每册书只有“可借 / 已借出”两种状态，因此用 bool available；
+// 3. 馆藏总册数、某 ISBN 的可借册数由 Library 统计，不再放进 Book；
+// 4. 借还、续借都以 barcode 为键，ISBN 仅用于书目检索和展示。
+//
 // 派生类：GeneralBook（普通图书）、Magazine（杂志）、EBook（电子书）
 // ============================================================
 class Book {
 protected:
     std::string bookName;       // 书名
-    std::string isbn;           // ISBN，唯一标识
+    std::string isbn;           // ISBN，同一书目可对应多册
     std::string author;         // 作者
     std::string publisher;      // 出版社
-    std::string barcode;        // 图书条码号
+    std::string barcode;        // 条码号，一册一个，唯一标识
     double price;               // 价格
-    int totalCount;             // 馆藏总本数
-    int availableCount;         // 当前可借数量
+    bool available;             // true=可借，false=已借出
 
-    // 默认构造函数：供派生类默认构造使用
     Book();
 
-    // 带参构造函数：供派生类构造函数初始化公共数据
     Book(const std::string& n, const std::string& id,
          const std::string& aut, const std::string& pub,
-         const std::string& code, double p, int total);
+         const std::string& code, double p, bool isAvailable = true);
 
-    // 打印三种资源共有的信息，供子类 print() 复用
     void printBaseInfo() const;
 
-    // 归还时的公共计数逻辑：三种资源都一样，供子类 returnOne() 调用
-    void restoreAvailableCount();
+    // 归还时把状态恢复为可借；由子类 returnOne() 调用
+    void markAvailable();
+
+    // 供 clone() 给新副本设置条码
+    void setBarcode(const std::string& code);
 
 public:
-    virtual ~Book();            // 用基类指针删除派生类对象时需要虚析构函数
+    virtual ~Book();            // 基类指针删除派生类对象时必须虚析构
 
-    // 常用 getter
     std::string getIsbn() const;
     std::string getBookName() const;
     std::string getAuthor() const;
     std::string getPublisher() const;
     std::string getBarcode() const;
     double getPrice() const;
-    int getTotalCount() const;
-    int getAvailableCount() const;
-    bool getStatus() const;      // 是否还有可借副本
 
-    // 修改图书信息：三种资源处理方式相同，不需要设为虚函数
+    bool isAvailable() const;    // 当前这一册是否可借
+    bool getStatus() const;      // 兼容旧调用：等价于 isAvailable()
+
     void editInfo(const std::string& newName, const std::string& newAuthor,
                   const std::string& newPub, double newPrice);
 
-    // 增加 / 减少馆藏数量
-    void addCount(int num);
-    bool reduceCount(int num);
-
-    // 借阅一本：三种资源都是“可借数减 1”，逻辑完全一致，
-    // 因此不设为虚函数，只在基类实现，子类不重复编写。
+    // 借出一册：三种资源逻辑一致，基类实现即可，不需要虚函数
     bool borrowOne();
 
-    // 归还一本：不同资源归还后的处理不同，设为纯虚函数，
-    // 强制每个子类实现，避免子类漏写时静默使用基类版本。
+    // 纯虚函数：不同资源归还后的处理不同，子类必须实现
     virtual void returnOne() = 0;
 
-    // 纯虚函数：每个子类必须自己实现，用于多态打印和类型识别
+    // 纯虚函数：多态显示、类型识别
     virtual void print() const = 0;
     virtual std::string getType() const = 0;
 
-    // ISBN 合法性校验：4~17 位数字
+    // 纯虚函数：复制一册并为新副本生成新的 barcode
+    // 用于“按 ISBN 增加馆藏数量”，避免 Library 里按类型写分支
+    virtual Book* clone(const std::string& newBarcode) const = 0;
+
+    // ISBN：课程项目采用 4~17 位数字的简化规则
     static bool isValidIsbn(const std::string& code);
+
+    // 条码号：非空、不超过 32 个字符、不含 '|' 和空白
+    static bool isValidBarcode(const std::string& code);
 };
 
 // ------------------------------------------------------------
@@ -81,11 +86,13 @@ public:
 
     GeneralBook(const std::string& n, const std::string& id,
                 const std::string& aut, const std::string& pub,
-                const std::string& code, double p, int total, int pg);
+                const std::string& code, double p, int pg,
+                bool isAvailable = true);
 
     void print() const override;
     std::string getType() const override;
-    void returnOne() override;  // 普通图书归还后需要检查并上架
+    void returnOne() override;
+    Book* clone(const std::string& newBarcode) const override;
 
     int getPageNum() const;
 };
@@ -102,12 +109,13 @@ public:
 
     Magazine(const std::string& n, const std::string& id,
              const std::string& aut, const std::string& pub,
-             const std::string& code, double p, int total,
-             const std::string& iss);
+             const std::string& code, double p,
+             const std::string& iss, bool isAvailable = true);
 
     void print() const override;
     std::string getType() const override;
-    void returnOne() override;  // 杂志归还后需要归到期刊区
+    void returnOne() override;
+    Book* clone(const std::string& newBarcode) const override;
 
     std::string getIssue() const;
 };
@@ -125,12 +133,14 @@ public:
 
     EBook(const std::string& n, const std::string& id,
           const std::string& aut, const std::string& pub,
-          const std::string& code, double p, int total,
-          double fs, const std::string& fmt);
+          const std::string& code, double p,
+          double fs, const std::string& fmt,
+          bool isAvailable = true);
 
     void print() const override;
     std::string getType() const override;
-    void returnOne() override;  // 电子书归还后不需要上架
+    void returnOne() override;
+    Book* clone(const std::string& newBarcode) const override;
 
     double getFileSize() const;
     std::string getFormat() const;

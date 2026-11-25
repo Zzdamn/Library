@@ -1,8 +1,12 @@
-﻿#include "Library.h"
+#include "Library.h"
 
+#include <algorithm>
+#include <cctype>
 #include <ctime>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
+#include <set>
 #include <sstream>
 #include <vector>
 
@@ -26,6 +30,30 @@ static double toDouble(const std::string& text)
     return value;
 }
 
+// 由基准条码生成副本条码，例如 BC1001-01 -> BC1001-06。
+// 如果基准条码没有数字后缀，就直接在末尾追加。
+static std::string makeCopyBarcode(const std::string& base, int seq)
+{
+    std::string prefix = base;
+    std::size_t dash = base.find_last_of('-');
+    if (dash != std::string::npos && dash + 1 < base.size()) {
+        bool suffixIsDigits = true;
+        for (std::size_t i = dash + 1; i < base.size(); ++i) {
+            if (!std::isdigit(static_cast<unsigned char>(base[i]))) {
+                suffixIsDigits = false;
+                break;
+            }
+        }
+        if (suffixIsDigits) {
+            prefix = base.substr(0, dash);
+        }
+    }
+
+    std::ostringstream oss;
+    oss << prefix << '-' << std::setw(2) << std::setfill('0') << seq;
+    return oss.str();
+}
+
 Library::Library() {}
 
 Library::~Library()
@@ -43,35 +71,93 @@ void Library::addResource(Book* res)
         return;
     }
 
-    // 图书信息合法性校验
     if (!Book::isValidIsbn(res->getIsbn())) {
         std::cout << "添加失败：ISBN 必须是 4~17 位数字。" << std::endl;
         delete res;
         return;
     }
-    if (res->getBookName().empty() || res->getAuthor().empty() ||
-        res->getPublisher().empty() || res->getBarcode().empty()) {
-        std::cout << "添加失败：书名、作者、出版社、条码号不能为空。" << std::endl;
+    if (!Book::isValidBarcode(res->getBarcode())) {
+        std::cout << "添加失败：条码号不能为空、不能含空格或 '|'，长度不超过 32。"
+                  << std::endl;
         delete res;
         return;
     }
-    if (res->getTotalCount() <= 0 || res->getPrice() < 0) {
-        std::cout << "添加失败：数量必须大于 0，价格不能为负数。" << std::endl;
+    if (res->getBookName().empty() || res->getAuthor().empty() ||
+        res->getPublisher().empty()) {
+        std::cout << "添加失败：书名、作者、出版社不能为空。" << std::endl;
+        delete res;
+        return;
+    }
+    if (res->getPrice() < 0) {
+        std::cout << "添加失败：价格不能为负数。" << std::endl;
         delete res;
         return;
     }
 
-    // ISBN 是唯一标识，重复添加会让查询和借还产生歧义
-    if (findResource(res->getIsbn()) != nullptr) {
-        std::cout << "添加失败：该 ISBN 已存在。" << std::endl;
-        delete res;  // 指针所有权已经交给 Library，失败时由 Library 释放
+    // barcode 是一册书的唯一标识；同一 ISBN/书名允许重复
+    if (findByBarcode(res->getBarcode()) != nullptr) {
+        std::cout << "添加失败：条码号 " << res->getBarcode()
+                  << " 已存在。" << std::endl;
+        delete res;
         return;
     }
+
     resourceList.push_back(res);
-    std::cout << "资源添加成功。" << std::endl;
+    std::cout << "资源添加成功：条码 " << res->getBarcode()
+              << "，当前馆藏 " << resourceList.size() << " 册。" << std::endl;
 }
 
-Book* Library::findResource(const std::string& isbn) const
+bool Library::addCopiesByIsbn(const std::string& isbn, int num)
+{
+    if (num <= 0) {
+        std::cout << "增加失败：数量必须大于 0。" << std::endl;
+        return false;
+    }
+
+    Book* base = findFirstByIsbn(isbn);
+    if (base == nullptr) {
+        std::cout << "未找到 ISBN 为 " << isbn << " 的资源。" << std::endl;
+        return false;
+    }
+
+    int seq = 1;
+    int added = 0;
+    for (int i = 0; i < num; ++i) {
+        std::string newBarcode;
+        do {
+            newBarcode = makeCopyBarcode(base->getBarcode(), seq++);
+        } while (findByBarcode(newBarcode) != nullptr);
+
+        Book* copy = base->clone(newBarcode);
+        if (copy == nullptr) {
+            std::cout << "增加失败：复制资源时出错。" << std::endl;
+            break;
+        }
+        resourceList.push_back(copy);
+        ++added;
+        std::cout << "  新增副本：" << newBarcode << std::endl;
+    }
+
+    if (added > 0) {
+        std::cout << "数量增加成功：ISBN " << isbn << " 新增 " << added
+                  << " 册，当前馆藏 " << resourceList.size() << " 册。"
+                  << std::endl;
+        return true;
+    }
+    return false;
+}
+
+Book* Library::findByBarcode(const std::string& barcode) const
+{
+    for (Book* res : resourceList) {
+        if (res->getBarcode() == barcode) {
+            return res;
+        }
+    }
+    return nullptr;
+}
+
+Book* Library::findFirstByIsbn(const std::string& isbn) const
 {
     for (Book* res : resourceList) {
         if (res->getIsbn() == isbn) {
@@ -81,35 +167,51 @@ Book* Library::findResource(const std::string& isbn) const
     return nullptr;
 }
 
-bool Library::addResourceCount(const std::string& isbn, int num)
+std::vector<Book*> Library::findAllByIsbn(const std::string& isbn) const
 {
-    Book* res = findResource(isbn);
-    if (res == nullptr) {
-        std::cout << "未找到该资源！" << std::endl;
-        return false;
+    std::vector<Book*> result;
+    for (Book* res : resourceList) {
+        if (res->getIsbn() == isbn) {
+            result.push_back(res);
+        }
     }
-    if (num <= 0) {
-        std::cout << "增加失败：数量必须大于 0。" << std::endl;
-        return false;
-    }
-    res->addCount(num);
-    std::cout << "数量增加成功，可借数量已更新。" << std::endl;
-    return true;
+    return result;
 }
 
-void Library::showResource(const std::string& isbn) const
+void Library::showResource(const std::string& barcode) const
 {
-    Book* res = findResource(isbn);
+    Book* res = findByBarcode(barcode);
     if (res == nullptr) {
-        std::cout << "未找到该资源！" << std::endl;
+        std::cout << "未找到条码号为 " << barcode << " 的资源。" << std::endl;
         return;
     }
     res->print();  // 多态调用：根据实际对象类型打印不同信息
 }
 
+void Library::showResourcesByIsbn(const std::string& isbn) const
+{
+    std::vector<Book*> copies = findAllByIsbn(isbn);
+    if (copies.empty()) {
+        std::cout << "未找到 ISBN 为 " << isbn << " 的资源。" << std::endl;
+        return;
+    }
+
+    int availableCount = 0;
+    std::cout << "\n===== ISBN " << isbn << " 的全部副本 =====" << std::endl;
+    for (Book* res : copies) {
+        res->print();
+        if (res->isAvailable()) {
+            ++availableCount;
+        }
+        std::cout << "-------------------------" << std::endl;
+    }
+    std::cout << "共 " << copies.size() << " 册，可借 " << availableCount
+              << " 册。" << std::endl;
+}
+
 void Library::showAllResources() const
 {
-    std::cout << "\n===== 全部馆藏 =====" << std::endl;
+    std::cout << "\n===== 全部馆藏（按册） =====" << std::endl;
     if (resourceList.empty()) {
         std::cout << "馆藏为空。" << std::endl;
         return;
@@ -120,28 +222,50 @@ void Library::showAllResources() const
     }
 }
 
-bool Library::reduceResourceCount(const std::string& isbn, int num)
+bool Library::reduceCopiesByIsbn(const std::string& isbn, int num)
 {
-    Book* res = findResource(isbn);
-    if (res == nullptr) {
-        std::cout << "未找到该资源！" << std::endl;
+    if (num <= 0) {
+        std::cout << "减少失败：数量必须大于 0。" << std::endl;
         return false;
     }
-    if (res->reduceCount(num)) {
-        std::cout << "数量减少成功。" << std::endl;
-        return true;
+
+    std::vector<Book*> availableCopies;
+    for (Book* res : resourceList) {
+        if (res->getIsbn() == isbn && res->isAvailable()) {
+            availableCopies.push_back(res);
+        }
     }
-    std::cout << "减少失败：可借数量不足。" << std::endl;
-    return false;
+    if (static_cast<int>(availableCopies.size()) < num) {
+        std::cout << "减少失败：ISBN " << isbn << " 当前只有 "
+                  << availableCopies.size() << " 册可借，不能减少 " << num
+                  << " 册。" << std::endl;
+        return false;
+    }
+
+    for (int i = 0; i < num; ++i) {
+        Book* target = availableCopies[i];
+        for (auto it = resourceList.begin(); it != resourceList.end(); ++it) {
+            if (*it == target) {
+                std::cout << "  移除副本：" << target->getBarcode() << std::endl;
+                delete target;
+                resourceList.erase(it);
+                break;
+            }
+        }
+    }
+
+    std::cout << "数量减少成功：ISBN " << isbn << " 减少 " << num
+              << " 册，当前馆藏 " << resourceList.size() << " 册。" << std::endl;
+    return true;
 }
 
-bool Library::editResource(const std::string& isbn, const std::string& newName,
+bool Library::editResource(const std::string& barcode, const std::string& newName,
                            const std::string& newAuthor,
                            const std::string& newPub, double newPrice)
 {
-    Book* res = findResource(isbn);
+    Book* res = findByBarcode(barcode);
     if (res == nullptr) {
-        std::cout << "未找到该图书。" << std::endl;
+        std::cout << "未找到条码号为 " << barcode << " 的图书。" << std::endl;
         return false;
     }
     if (newName.empty() || newAuthor.empty() || newPub.empty()) {
@@ -157,16 +281,17 @@ bool Library::editResource(const std::string& isbn, const std::string& newName,
     return true;
 }
 
-bool Library::deleteResource(const std::string& isbn)
+bool Library::deleteResource(const std::string& barcode)
 {
-    Book* res = findResource(isbn);
+    Book* res = findByBarcode(barcode);
     if (res == nullptr) {
-        std::cout << "未找到该资源，删除失败。" << std::endl;
+        std::cout << "未找到条码号为 " << barcode << " 的资源，删除失败。"
+                  << std::endl;
         return false;
     }
-    // 还有副本被借出时不能删除，否则借阅记录会指向不存在的图书
-    if (res->getAvailableCount() < res->getTotalCount()) {
-        std::cout << "删除失败：有副本正在借出中。" << std::endl;
+    // 这一册正在借出时不能删除，否则借阅记录会指向不存在的实体
+    if (!res->isAvailable()) {
+        std::cout << "删除失败：该册正在借出中，请先归还。" << std::endl;
         return false;
     }
     for (auto it = resourceList.begin(); it != resourceList.end(); ++it) {
@@ -205,71 +330,82 @@ void Library::searchResources(const std::string& keyword) const
         std::cout << "未找到匹配的图书。" << std::endl;
     }
     else {
-        std::cout << "共找到 " << foundCount << " 本匹配图书。" << std::endl;
+        std::cout << "共找到 " << foundCount << " 册匹配图书。" << std::endl;
     }
 }
 
 // ============================================================
 // 扩展功能：馆藏统计
+// “种”按 ISBN 去重，“册”按实体 Book 计数
 // ============================================================
 void Library::showStatistics() const
 {
-    int generalTitles = 0, magazineTitles = 0, ebookTitles = 0;
-    int generalTotal = 0, magazineTotal = 0, ebookTotal = 0;
+    std::set<std::string> generalIsbns, magazineIsbns, ebookIsbns;
+    int generalCopies = 0, magazineCopies = 0, ebookCopies = 0;
     int generalAvailable = 0, magazineAvailable = 0, ebookAvailable = 0;
 
     for (Book* res : resourceList) {
         std::string type = res->getType();
         if (type == "普通图书") {
-            ++generalTitles;
-            generalTotal += res->getTotalCount();
-            generalAvailable += res->getAvailableCount();
+            generalIsbns.insert(res->getIsbn());
+            ++generalCopies;
+            if (res->isAvailable()) {
+                ++generalAvailable;
+            }
         }
         else if (type == "杂志") {
-            ++magazineTitles;
-            magazineTotal += res->getTotalCount();
-            magazineAvailable += res->getAvailableCount();
+            magazineIsbns.insert(res->getIsbn());
+            ++magazineCopies;
+            if (res->isAvailable()) {
+                ++magazineAvailable;
+            }
         }
         else if (type == "电子书") {
-            ++ebookTitles;
-            ebookTotal += res->getTotalCount();
-            ebookAvailable += res->getAvailableCount();
+            ebookIsbns.insert(res->getIsbn());
+            ++ebookCopies;
+            if (res->isAvailable()) {
+                ++ebookAvailable;
+            }
         }
     }
 
-    int totalTitles = generalTitles + magazineTitles + ebookTitles;
-    int totalCopies = generalTotal + magazineTotal + ebookTotal;
+    int totalTitles = static_cast<int>(generalIsbns.size() + magazineIsbns.size() +
+                                       ebookIsbns.size());
+    int totalCopies = generalCopies + magazineCopies + ebookCopies;
     int totalAvailable = generalAvailable + magazineAvailable + ebookAvailable;
 
     std::cout << "\n===== 馆藏统计 =====" << std::endl;
-    std::cout << "普通图书: " << generalTitles << " 种，总藏 "
-              << generalTotal << " 本，可借 " << generalAvailable << " 本" << std::endl;
-    std::cout << "杂志: " << magazineTitles << " 种，总藏 "
-              << magazineTotal << " 本，可借 " << magazineAvailable << " 本" << std::endl;
-    std::cout << "电子书: " << ebookTitles << " 种，总藏 "
-              << ebookTotal << " 本，可借 " << ebookAvailable << " 本" << std::endl;
-    std::cout << "合计: " << totalTitles << " 种，总藏 "
-              << totalCopies << " 本，可借 " << totalAvailable
-              << " 本，借出 " << (totalCopies - totalAvailable) << " 本" << std::endl;
+    std::cout << "普通图书: " << generalIsbns.size() << " 种，馆藏 "
+              << generalCopies << " 册，可借 " << generalAvailable << " 册"
+              << std::endl;
+    std::cout << "杂志: " << magazineIsbns.size() << " 种，馆藏 "
+              << magazineCopies << " 册，可借 " << magazineAvailable << " 册"
+              << std::endl;
+    std::cout << "电子书: " << ebookIsbns.size() << " 种，馆藏 "
+              << ebookCopies << " 册，可借 " << ebookAvailable << " 册"
+              << std::endl;
+    std::cout << "合计: " << totalTitles << " 种，馆藏 " << totalCopies
+              << " 册，可借 " << totalAvailable
+              << " 册，借出 " << (totalCopies - totalAvailable) << " 册"
+              << std::endl;
 }
 
 // ============================================================
-// 借书业务：查找、余量校验、借阅上限校验、更新数量、记录借阅
+// 借书业务：按 barcode 找到“这一册”，校验状态和用户上限
 // ============================================================
-bool Library::borrowResource(const std::string& isbn, Student& user)
+bool Library::borrowResource(const std::string& barcode, Student& user)
 {
-    Book* res = findResource(isbn);
+    Book* res = findByBarcode(barcode);
     if (res == nullptr) {
-        std::cout << "未找到该资源！" << std::endl;
+        std::cout << "未找到条码号为 " << barcode << " 的资源！" << std::endl;
         return false;
     }
 
-    // 学生通道 / 教师通道的提示文字不同
     const std::string channel = user.getChannelName();
 
-    if (!res->getStatus()) {
+    if (!res->isAvailable()) {
         std::cout << "[" << channel
-                  << "] 借阅失败：该资源暂无可借副本。" << std::endl;
+                  << "] 借阅失败：该册已借出。" << std::endl;
         return false;
     }
     if (!user.canBorrowMore()) {
@@ -278,10 +414,10 @@ bool Library::borrowResource(const std::string& isbn, Student& user)
         return false;
     }
 
-    // borrowOne() 不是虚函数，三种资源共用基类实现
+    // borrowOne() 不是虚函数，三种资源共用“状态置为已借出”的基类实现
     if (!res->borrowOne()) {
         std::cout << "[" << channel
-                  << "] 借阅失败：该资源暂无可借副本。" << std::endl;
+                  << "] 借阅失败：该册已借出。" << std::endl;
         return false;
     }
 
@@ -291,28 +427,29 @@ bool Library::borrowResource(const std::string& isbn, Student& user)
     user.addBorrowRecord(res, user.getLoanDays(), now);
 
     std::cout << "[" << channel << "] 借阅成功！书名: "
-              << res->getBookName() << std::endl;
+              << res->getBookName() << "，条码: " << res->getBarcode()
+              << std::endl;
     std::cout << "  借阅日期: " << formatDate(now)
               << "，应还日期: " << formatDate(dueTime) << std::endl;
     return true;
 }
 
 // ============================================================
-// 还书业务：校验是否借过、恢复数量、计算逾期和罚款
+// 还书业务：按 barcode 找到借阅记录，恢复状态并计算逾期
 // ============================================================
-bool Library::returnResource(const std::string& isbn, Student& user)
+bool Library::returnResource(const std::string& barcode, Student& user)
 {
-    Book* res = findResource(isbn);
+    Book* res = findByBarcode(barcode);
     if (res == nullptr) {
-        std::cout << "未找到该资源！" << std::endl;
+        std::cout << "未找到条码号为 " << barcode << " 的资源！" << std::endl;
         return false;
     }
 
     const std::string channel = user.getChannelName();
     BorrowRecord record;
-    if (!user.findBorrowRecord(isbn, record)) {
+    if (!user.findBorrowRecord(barcode, record)) {
         std::cout << "[" << channel
-                  << "] 归还失败：你没有借阅该资源。" << std::endl;
+                  << "] 归还失败：你没有借阅这一册。" << std::endl;
         return false;
     }
 
@@ -320,12 +457,13 @@ bool Library::returnResource(const std::string& isbn, Student& user)
     int overdueDays = calculateOverdueDays(record.dueTime, now);
     double fine = calculateFine(record.dueTime, now, FINE_PER_DAY);
 
-    // returnOne() 是纯虚函数：普通图书、杂志、电子书必须各自实现归还流程
+    // returnOne() 是纯虚函数：普通图书、杂志、电子书各自实现归还流程
     res->returnOne();
-    user.removeBorrowRecord(isbn, record);
+    user.removeBorrowRecord(barcode, record);
 
     std::cout << "[" << channel << "] 归还成功！书名: "
-              << res->getBookName() << std::endl;
+              << res->getBookName() << "，条码: " << res->getBarcode()
+              << std::endl;
     std::cout << "  归还日期: " << formatDate(now);
     if (overdueDays > 0) {
         std::cout << "，逾期 " << overdueDays << " 天，罚款 "
@@ -338,38 +476,38 @@ bool Library::returnResource(const std::string& isbn, Student& user)
 }
 
 // ============================================================
-// 扩展功能：续借（未逾期且每本书只能续借一次）
+// 扩展功能：续借（未逾期且每册只能续借一次）
 // ============================================================
-bool Library::renewResource(const std::string& isbn, Student& user)
+bool Library::renewResource(const std::string& barcode, Student& user)
 {
-    Book* res = findResource(isbn);
+    Book* res = findByBarcode(barcode);
     if (res == nullptr) {
-        std::cout << "未找到该资源！" << std::endl;
+        std::cout << "未找到条码号为 " << barcode << " 的资源！" << std::endl;
         return false;
     }
 
     const std::string channel = user.getChannelName();
     BorrowRecord record;
-    if (!user.findBorrowRecord(isbn, record)) {
+    if (!user.findBorrowRecord(barcode, record)) {
         std::cout << "[" << channel
-                  << "] 续借失败：你没有借阅该资源。" << std::endl;
+                  << "] 续借失败：你没有借阅这一册。" << std::endl;
         return false;
     }
 
     std::time_t now = std::time(nullptr);
     if (calculateOverdueDays(record.dueTime, now) > 0) {
         std::cout << "[" << channel
-                  << "] 续借失败：该图书已逾期，请先归还并缴纳罚款。"
+                  << "] 续借失败：该册已逾期，请先归还并缴纳罚款。"
                   << std::endl;
         return false;
     }
     if (record.renewCount >= 1) {
         std::cout << "[" << channel
-                  << "] 续借失败：每本图书只能续借一次。" << std::endl;
+                  << "] 续借失败：每册只能续借一次。" << std::endl;
         return false;
     }
 
-    if (!user.renewBorrowRecord(isbn, user.getLoanDays())) {
+    if (!user.renewBorrowRecord(barcode, user.getLoanDays())) {
         std::cout << "[" << channel << "] 续借失败。" << std::endl;
         return false;
     }
@@ -377,17 +515,17 @@ bool Library::renewResource(const std::string& isbn, Student& user)
     std::time_t newDueTime = record.dueTime
         + static_cast<std::time_t>(user.getLoanDays()) * 24 * 60 * 60;
     std::cout << "[" << channel << "] 续借成功！书名: "
-              << res->getBookName() << std::endl;
+              << res->getBookName() << "，条码: " << res->getBarcode()
+              << std::endl;
     std::cout << "  新应还日期: " << formatDate(newDueTime)
               << "，本次借阅已续借 1 次。" << std::endl;
     return true;
 }
 
 // ============================================================
-// 文件持久化
-// 每行格式：
-// 类型|ISBN|条码号|书名|作者|出版社|价格|总数|可借数|类型专属字段
-// 使用 '|' 分隔，书名、作者、出版社、期号里可以包含空格
+// 文件持久化（新格式）
+// 第一行：#FMT2
+// 每行：类型|ISBN|条码号|书名|作者|出版社|价格|可借(0/1)|类型专属字段
 // ============================================================
 void Library::saveToFile(const std::string& filename) const
 {
@@ -397,6 +535,8 @@ void Library::saveToFile(const std::string& filename) const
         std::cout << "保存失败：无法打开文件。" << std::endl;
         return;
     }
+
+    outFile << "#FMT2" << std::endl;
 
     for (Book* res : resourceList) {
         std::string type = res->getType();
@@ -415,8 +555,7 @@ void Library::saveToFile(const std::string& filename) const
                 << res->getAuthor() << "|"
                 << res->getPublisher() << "|"
                 << res->getPrice() << "|"
-                << res->getTotalCount() << "|"
-                << res->getAvailableCount() << "|";
+                << (res->isAvailable() ? 1 : 0) << "|";
 
         if (typeId == 1) {
             GeneralBook* gb = dynamic_cast<GeneralBook*>(res);
@@ -459,12 +598,14 @@ bool Library::loadFromFile(const std::string& filename)
 
     std::string line;
     int loadedCount = 0;
+    bool newFormat = false;
+    bool firstLine = true;
 
     while (std::getline(inFile, line)) {
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();  // 兼容 Windows 换行
         }
-        // 去掉 UTF-8 BOM，避免第一行的类型字段解析失败
+        // 去掉 UTF-8 BOM，避免第一行的标记/类型字段解析失败
         if (line.size() >= 3 &&
             static_cast<unsigned char>(line[0]) == 0xEF &&
             static_cast<unsigned char>(line[1]) == 0xBB &&
@@ -474,6 +615,12 @@ bool Library::loadFromFile(const std::string& filename)
         if (line.empty()) {
             continue;
         }
+        if (firstLine && line == "#FMT2") {
+            newFormat = true;
+            firstLine = false;
+            continue;
+        }
+        firstLine = false;
 
         // 按 '|' 拆分一行数据
         std::vector<std::string> fields;
@@ -483,53 +630,106 @@ bool Library::loadFromFile(const std::string& filename)
             fields.push_back(field);
         }
 
-        // 新格式至少要有 9 个公共字段
-        if (fields.size() < 9) {
+        int typeId = fields.empty() ? 0 : toInt(fields[0]);
+        if (typeId < 1 || typeId > 3) {
             continue;
         }
 
-        int typeId = toInt(fields[0]);
-        std::string isbn = fields[1];
-        std::string barcode = fields[2];
-        std::string name = fields[3];
-        std::string author = fields[4];
-        std::string pub = fields[5];
-        double price = toDouble(fields[6]);
-        int total = toInt(fields[7]);
-        int available = toInt(fields[8]);
-
-        if (!Book::isValidIsbn(isbn) || total <= 0 || name.empty()) {
-            continue;
-        }
-        if (available < 0) {
-            available = 0;
-        }
-        if (available > total) {
-            available = total;
-        }
-
-        Book* newBook = nullptr;
-
-        if (typeId == 1 && fields.size() >= 10) {
-            newBook = new GeneralBook(name, isbn, author, pub, barcode,
-                                      price, total, toInt(fields[9]));
-        }
-        else if (typeId == 2 && fields.size() >= 10) {
-            newBook = new Magazine(name, isbn, author, pub, barcode,
-                                   price, total, fields[9]);
-        }
-        else if (typeId == 3 && fields.size() >= 11) {
-            newBook = new EBook(name, isbn, author, pub, barcode,
-                                price, total, toDouble(fields[9]), fields[10]);
-        }
-
-        if (newBook != nullptr) {
-            // 构造函数默认全部可借，这里把“已借出”的副本补扣掉
-            for (int i = available; i < total; ++i) {
-                newBook->borrowOne();
+        if (newFormat) {
+            // type|isbn|barcode|name|author|pub|price|available|extra...
+            if (fields.size() < 8) {
+                continue;
             }
-            resourceList.push_back(newBook);
-            ++loadedCount;
+            std::string isbn = fields[1];
+            std::string barcode = fields[2];
+            std::string name = fields[3];
+            std::string author = fields[4];
+            std::string pub = fields[5];
+            double price = toDouble(fields[6]);
+            bool available = toInt(fields[7]) != 0;
+
+            if (!Book::isValidIsbn(isbn) || !Book::isValidBarcode(barcode) ||
+                name.empty() || findByBarcode(barcode) != nullptr) {
+                continue;
+            }
+
+            Book* newBook = nullptr;
+            if (typeId == 1 && fields.size() >= 9) {
+                newBook = new GeneralBook(name, isbn, author, pub, barcode,
+                                          price, toInt(fields[8]), available);
+            }
+            else if (typeId == 2 && fields.size() >= 9) {
+                newBook = new Magazine(name, isbn, author, pub, barcode,
+                                       price, fields[8], available);
+            }
+            else if (typeId == 3 && fields.size() >= 10) {
+                newBook = new EBook(name, isbn, author, pub, barcode,
+                                    price, toDouble(fields[8]), fields[9],
+                                    available);
+            }
+
+            if (newBook != nullptr) {
+                resourceList.push_back(newBook);
+                ++loadedCount;
+            }
+        }
+        else {
+            // 旧格式：type|isbn|barcode|name|author|pub|price|total|available|extra...
+            // 为了兼容旧数据，按 total 展开成多册，前 available 册可借。
+            if (fields.size() < 9) {
+                continue;
+            }
+            std::string isbn = fields[1];
+            std::string baseBarcode = fields[2];
+            std::string name = fields[3];
+            std::string author = fields[4];
+            std::string pub = fields[5];
+            double price = toDouble(fields[6]);
+            int total = toInt(fields[7]);
+            int available = toInt(fields[8]);
+
+            if (!Book::isValidIsbn(isbn) || !Book::isValidBarcode(baseBarcode) ||
+                name.empty() || total <= 0) {
+                continue;
+            }
+            if (available < 0) {
+                available = 0;
+            }
+            if (available > total) {
+                available = total;
+            }
+
+            for (int i = 0; i < total; ++i) {
+                std::string barcode = (total == 1)
+                    ? baseBarcode
+                    : makeCopyBarcode(baseBarcode, i + 1);
+                int seq = i + 1;
+                while (findByBarcode(barcode) != nullptr) {
+                    barcode = makeCopyBarcode(baseBarcode, ++seq);
+                }
+
+                bool copyAvailable = (i < available);
+                Book* newBook = nullptr;
+                if (typeId == 1 && fields.size() >= 10) {
+                    newBook = new GeneralBook(name, isbn, author, pub, barcode,
+                                              price, toInt(fields[9]),
+                                              copyAvailable);
+                }
+                else if (typeId == 2 && fields.size() >= 10) {
+                    newBook = new Magazine(name, isbn, author, pub, barcode,
+                                           price, fields[9], copyAvailable);
+                }
+                else if (typeId == 3 && fields.size() >= 11) {
+                    newBook = new EBook(name, isbn, author, pub, barcode,
+                                        price, toDouble(fields[9]), fields[10],
+                                        copyAvailable);
+                }
+
+                if (newBook != nullptr) {
+                    resourceList.push_back(newBook);
+                    ++loadedCount;
+                }
+            }
         }
     }
 
@@ -539,7 +739,7 @@ bool Library::loadFromFile(const std::string& filename)
         std::cout << "加载失败：没有有效记录，将加载默认样例数据。" << std::endl;
         return false;
     }
-    std::cout << "图书数据加载成功。" << std::endl;
+    std::cout << "图书数据加载成功，共 " << loadedCount << " 册。" << std::endl;
     return true;
 }
 
@@ -549,17 +749,16 @@ void Library::loadDefaultData()
         return;
     }
 
-    // 默认样例馆藏：
-    // 类型、ISBN、条码号、书名、作者、出版社、价格、总数、专属字段1、专属字段2
+    // 默认样例馆藏：每个 ISBN 对应多册实体书，每册有独立条码
     struct DefaultBook {
         int type;
         const char* isbn;
-        const char* barcode;
+        const char* baseBarcode;
         const char* name;
         const char* author;
         const char* publisher;
         double price;
-        int total;
+        int copies;
         const char* extra1;
         const char* extra2;
     };
@@ -583,24 +782,27 @@ void Library::loadDefaultData()
     };
 
     for (const DefaultBook& record : defaultBooks) {
-        if (record.type == 1) {
-            resourceList.push_back(new GeneralBook(
-                record.name, record.isbn, record.author, record.publisher,
-                record.barcode, record.price, record.total,
-                toInt(record.extra1)));
-        }
-        else if (record.type == 2) {
-            resourceList.push_back(new Magazine(
-                record.name, record.isbn, record.author, record.publisher,
-                record.barcode, record.price, record.total, record.extra1));
-        }
-        else if (record.type == 3) {
-            resourceList.push_back(new EBook(
-                record.name, record.isbn, record.author, record.publisher,
-                record.barcode, record.price, record.total,
-                toDouble(record.extra1), record.extra2));
+        for (int i = 0; i < record.copies; ++i) {
+            std::string barcode = makeCopyBarcode(record.baseBarcode, i + 1);
+            if (record.type == 1) {
+                resourceList.push_back(new GeneralBook(
+                    record.name, record.isbn, record.author, record.publisher,
+                    barcode, record.price, toInt(record.extra1), true));
+            }
+            else if (record.type == 2) {
+                resourceList.push_back(new Magazine(
+                    record.name, record.isbn, record.author, record.publisher,
+                    barcode, record.price, record.extra1, true));
+            }
+            else if (record.type == 3) {
+                resourceList.push_back(new EBook(
+                    record.name, record.isbn, record.author, record.publisher,
+                    barcode, record.price, toDouble(record.extra1),
+                    record.extra2, true));
+            }
         }
     }
 
-    std::cout << "默认样例数据加载完成。" << std::endl;
+    std::cout << "默认样例数据加载完成，共 " << resourceList.size() << " 册。"
+              << std::endl;
 }

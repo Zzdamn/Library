@@ -1,4 +1,4 @@
-﻿#include "UserManager.h"
+#include "UserManager.h"
 
 #include <fstream>
 #include <iostream>
@@ -173,6 +173,7 @@ void UserManager::showOverdueUsers() const
                       << "（" << user->getRole() << " " << user->getStuId()
                       << "）" << std::endl;
             std::cout << "  图书: " << record.bookName
+                      << " | 条码: " << record.barcode
                       << " | ISBN: " << record.isbn << std::endl;
             std::cout << "  应还日期: " << formatDate(record.dueTime)
                       << "，已逾期 " << overdueDays << " 天，罚款 "
@@ -252,6 +253,7 @@ bool UserManager::loadFromFile(const std::string& filename, const Library& lib)
 
     struct BorrowLine {
         std::string userId;
+        std::string barcode;
         std::string isbn;
         std::time_t borrowTime;
         std::time_t dueTime;
@@ -296,14 +298,41 @@ bool UserManager::loadFromFile(const std::string& filename, const Library& lib)
                 userLines.push_back(item);
             }
         }
-        else if (fields.size() >= 5 && fields[0] == "B") {
+        else if (fields.size() >= 7 && fields[0] == "B") {
+            // 新格式：B|userId|barcode|isbn|borrowTime|dueTime|renewCount
+            BorrowLine item;
+            item.userId = fields[1];
+            item.barcode = fields[2];
+            item.isbn = fields[3];
+            item.borrowTime = toTimeT(fields[4]);
+            item.dueTime = toTimeT(fields[5]);
+            item.renewCount = toInt(fields[6]);
+            if (!item.userId.empty() && !item.barcode.empty()) {
+                borrowLines.push_back(item);
+            }
+        }
+        else if (fields.size() >= 6 && fields[0] == "B") {
+            // 旧格式：B|userId|isbn|borrowTime|dueTime|renewCount
+            // 按 ISBN 找不到唯一副本时，改为该 ISBN 的第一册，完成数据迁移。
             BorrowLine item;
             item.userId = fields[1];
             item.isbn = fields[2];
             item.borrowTime = toTimeT(fields[3]);
             item.dueTime = toTimeT(fields[4]);
-            item.renewCount = (fields.size() >= 6) ? toInt(fields[5]) : 0;
-            if (!item.userId.empty() && !item.isbn.empty()) {
+            item.renewCount = toInt(fields[5]);
+
+            Book* book = lib.findByBarcode(item.isbn);
+            if (book == nullptr) {
+                book = lib.findFirstByIsbn(item.isbn);
+            }
+            if (book != nullptr) {
+                item.barcode = book->getBarcode();
+                item.isbn = book->getIsbn();
+            }
+            else {
+                item.barcode = fields[2];
+            }
+            if (!item.userId.empty() && !item.barcode.empty()) {
                 borrowLines.push_back(item);
             }
         }
@@ -336,9 +365,11 @@ bool UserManager::loadFromFile(const std::string& filename, const Library& lib)
         if (user == nullptr) {
             continue;
         }
-        Book* book = lib.findResource(item.isbn);
-        std::string bookName = (book != nullptr) ? book->getBookName() : "未知图书";
-        user->addBorrowRecord(item.isbn, bookName,
+        Book* book = lib.findByBarcode(item.barcode);
+        std::string bookName = (book != nullptr)
+            ? book->getBookName() : "未知图书";
+        std::string isbn = (book != nullptr) ? book->getIsbn() : item.isbn;
+        user->addBorrowRecord(item.barcode, isbn, bookName,
                               item.borrowTime, item.dueTime,
                               item.renewCount);
     }
@@ -368,6 +399,7 @@ void UserManager::saveToFile(const std::string& filename) const
     for (Student* user : users) {
         for (const BorrowRecord& record : user->getBorrowRecords()) {
             outFile << "B|" << user->getStuId() << "|"
+                    << record.barcode << "|"
                     << record.isbn << "|"
                     << record.borrowTime << "|"
                     << record.dueTime << "|"

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <ctime>
 #include <string>
@@ -7,15 +7,18 @@
 constexpr double FINE_PER_DAY = 0.5;
 
 // ============================================================
-// 一条借阅记录：保存 ISBN、书名快照、借阅时间和应还时间
-// 只保存字符串和时间，不保存 Book*，避免图书删除后出现悬空指针
+// 一条借阅记录：
+// - barcode：本次实际借出的那一册，借还/续借都以它为键；
+// - isbn / bookName：借阅时的书目快照，便于显示和统计；
+// - 只保存字符串和时间，不保存 Book*，避免图书删除后出现悬空指针。
 // ============================================================
 struct BorrowRecord {
-    std::string isbn;           // 图书 ISBN
+    std::string barcode;        // 实际借出的副本条码号
+    std::string isbn;           // 书目 ISBN（快照）
     std::string bookName;       // 借阅时的书名快照
     std::time_t borrowTime;     // 借阅时间
     std::time_t dueTime;        // 应还时间
-    int renewCount;             // 已续借次数（每本书最多续借 1 次）
+    int renewCount;             // 已续借次数（每册最多续借 1 次）
 
     BorrowRecord() : borrowTime(0), dueTime(0), renewCount(0) {}
 };

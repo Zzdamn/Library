@@ -1,15 +1,69 @@
-1|1001|BC1001|C++ Programming Basics|Bjarne Stroustrup|PT Press|49.5|5|5|514
-1|1002|BC1002|Data Structures and Algorithms|Mark Allen Weiss|Higher Education Press|45|4|4|420
-1|1003|BC1003|Operating System Concepts|Abraham Silberschatz|Machinery Industry Press|68|3|3|560
-1|1004|BC1004|Computer Networks|Andrew Tanenbaum|Posts and Telecom Press|55|4|4|480
-1|1005|BC1005|Database System Concepts|Abraham Silberschatz|McGraw-Hill|72|3|3|610
-1|1006|BC1006|Software Engineering|Ian Sommerville|Tsinghua University Press|39.8|2|2|380
-2|2001|BC2001|Computer Journal|CS Society|CS Society|30|3|3|2024 Issue 10
-2|2002|BC2002|Software Engineer Monthly|Software Press|Software Press|25|2|2|2024 Issue 9
-2|2003|BC2003|AI Frontier|AI Society|AI Society|35|2|2|2024 Issue 8
-2|2004|BC2004|Network Security Weekly|Security Press|Security Press|18|4|4|2024 Issue 12
-3|3001|BC3001|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|10|10|15.6|PDF
-3|3002|BC3002|Python Programming (eBook)|Eric Matthes|People's Posts Press|25|8|8|12.3|EPUB
-3|3003|BC3003|Machine Learning Basics (eBook)|Tom Mitchell|Springer|30|6|6|22|PDF
-3|3004|BC3004|Linux Command Reference (eBook)|Daniel Barrett|O'Reilly|18|7|7|8.5|EPUB
-3|3005|BC3005|Algorithm Design (eBook)|Jon Kleinberg|Pearson|28|5|5|18.2|PDF
+#FMT2
+1|1001|BC1001-01|C++ Programming Basics|Bjarne Stroustrup|PT Press|49.5|1|514
+1|1001|BC1001-02|C++ Programming Basics|Bjarne Stroustrup|PT Press|49.5|1|514
+1|1001|BC1001-03|C++ Programming Basics|Bjarne Stroustrup|PT Press|49.5|1|514
+1|1001|BC1001-04|C++ Programming Basics|Bjarne Stroustrup|PT Press|49.5|1|514
+1|1001|BC1001-05|C++ Programming Basics|Bjarne Stroustrup|PT Press|49.5|1|514
+1|1002|BC1002-01|Data Structures and Algorithms|Mark Allen Weiss|Higher Education Press|45|1|420
+1|1002|BC1002-02|Data Structures and Algorithms|Mark Allen Weiss|Higher Education Press|45|1|420
+1|1002|BC1002-03|Data Structures and Algorithms|Mark Allen Weiss|Higher Education Press|45|1|420
+1|1002|BC1002-04|Data Structures and Algorithms|Mark Allen Weiss|Higher Education Press|45|1|420
+1|1003|BC1003-01|Operating System Concepts|Abraham Silberschatz|Machinery Industry Press|68|1|560
+1|1003|BC1003-02|Operating System Concepts|Abraham Silberschatz|Machinery Industry Press|68|1|560
+1|1003|BC1003-03|Operating System Concepts|Abraham Silberschatz|Machinery Industry Press|68|1|560
+1|1004|BC1004-01|Computer Networks|Andrew Tanenbaum|Posts and Telecom Press|55|1|480
+1|1004|BC1004-02|Computer Networks|Andrew Tanenbaum|Posts and Telecom Press|55|1|480
+1|1004|BC1004-03|Computer Networks|Andrew Tanenbaum|Posts and Telecom Press|55|1|480
+1|1004|BC1004-04|Computer Networks|Andrew Tanenbaum|Posts and Telecom Press|55|1|480
+1|1005|BC1005-01|Database System Concepts|Abraham Silberschatz|McGraw-Hill|72|1|610
+1|1005|BC1005-02|Database System Concepts|Abraham Silberschatz|McGraw-Hill|72|1|610
+1|1005|BC1005-03|Database System Concepts|Abraham Silberschatz|McGraw-Hill|72|1|610
+1|1006|BC1006-01|Software Engineering|Ian Sommerville|Tsinghua University Press|39.8|1|380
+1|1006|BC1006-02|Software Engineering|Ian Sommerville|Tsinghua University Press|39.8|1|380
+2|2001|BC2001-01|Computer Journal|CS Society|CS Society|30|1|2024 Issue 10
+2|2001|BC2001-02|Computer Journal|CS Society|CS Society|30|1|2024 Issue 10
+2|2001|BC2001-03|Computer Journal|CS Society|CS Society|30|1|2024 Issue 10
+2|2002|BC2002-01|Software Engineer Monthly|Software Press|Software Press|25|1|2024 Issue 9
+2|2002|BC2002-02|Software Engineer Monthly|Software Press|Software Press|25|1|2024 Issue 9
+2|2003|BC2003-01|AI Frontier|AI Society|AI Society|35|1|2024 Issue 8
+2|2003|BC2003-02|AI Frontier|AI Society|AI Society|35|1|2024 Issue 8
+2|2004|BC2004-01|Network Security Weekly|Security Press|Security Press|18|1|2024 Issue 12
+2|2004|BC2004-02|Network Security Weekly|Security Press|Security Press|18|1|2024 Issue 12
+2|2004|BC2004-03|Network Security Weekly|Security Press|Security Press|18|1|2024 Issue 12
+2|2004|BC2004-04|Network Security Weekly|Security Press|Security Press|18|1|2024 Issue 12
+3|3001|BC3001-01|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|1|15.6|PDF
+3|3001|BC3001-02|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|1|15.6|PDF
+3|3001|BC3001-03|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|1|15.6|PDF
+3|3001|BC3001-04|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|1|15.6|PDF
+3|3001|BC3001-05|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|1|15.6|PDF
+3|3001|BC3001-06|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|1|15.6|PDF
+3|3001|BC3001-07|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|1|15.6|PDF
+3|3001|BC3001-08|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|1|15.6|PDF
+3|3001|BC3001-09|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|1|15.6|PDF
+3|3001|BC3001-10|Data Structures (eBook)|Mark Allen Weiss|Higher Education Press|20|1|15.6|PDF
+3|3002|BC3002-01|Python Programming (eBook)|Eric Matthes|People's Posts Press|25|1|12.3|EPUB
+3|3002|BC3002-02|Python Programming (eBook)|Eric Matthes|People's Posts Press|25|1|12.3|EPUB
+3|3002|BC3002-03|Python Programming (eBook)|Eric Matthes|People's Posts Press|25|1|12.3|EPUB
+3|3002|BC3002-04|Python Programming (eBook)|Eric Matthes|People's Posts Press|25|1|12.3|EPUB
+3|3002|BC3002-05|Python Programming (eBook)|Eric Matthes|People's Posts Press|25|1|12.3|EPUB
+3|3002|BC3002-06|Python Programming (eBook)|Eric Matthes|People's Posts Press|25|1|12.3|EPUB
+3|3002|BC3002-07|Python Programming (eBook)|Eric Matthes|People's Posts Press|25|1|12.3|EPUB
+3|3002|BC3002-08|Python Programming (eBook)|Eric Matthes|People's Posts Press|25|1|12.3|EPUB
+3|3003|BC3003-01|Machine Learning Basics (eBook)|Tom Mitchell|Springer|30|1|22|PDF
+3|3003|BC3003-02|Machine Learning Basics (eBook)|Tom Mitchell|Springer|30|1|22|PDF
+3|3003|BC3003-03|Machine Learning Basics (eBook)|Tom Mitchell|Springer|30|1|22|PDF
+3|3003|BC3003-04|Machine Learning Basics (eBook)|Tom Mitchell|Springer|30|1|22|PDF
+3|3003|BC3003-05|Machine Learning Basics (eBook)|Tom Mitchell|Springer|30|1|22|PDF
+3|3003|BC3003-06|Machine Learning Basics (eBook)|Tom Mitchell|Springer|30|1|22|PDF
+3|3004|BC3004-01|Linux Command Reference (eBook)|Daniel Barrett|O'Reilly|18|1|8.5|EPUB
+3|3004|BC3004-02|Linux Command Reference (eBook)|Daniel Barrett|O'Reilly|18|1|8.5|EPUB
+3|3004|BC3004-03|Linux Command Reference (eBook)|Daniel Barrett|O'Reilly|18|1|8.5|EPUB
+3|3004|BC3004-04|Linux Command Reference (eBook)|Daniel Barrett|O'Reilly|18|1|8.5|EPUB
+3|3004|BC3004-05|Linux Command Reference (eBook)|Daniel Barrett|O'Reilly|18|1|8.5|EPUB
+3|3004|BC3004-06|Linux Command Reference (eBook)|Daniel Barrett|O'Reilly|18|1|8.5|EPUB
+3|3004|BC3004-07|Linux Command Reference (eBook)|Daniel Barrett|O'Reilly|18|1|8.5|EPUB
+3|3005|BC3005-01|Algorithm Design (eBook)|Jon Kleinberg|Pearson|28|1|18.2|PDF
+3|3005|BC3005-02|Algorithm Design (eBook)|Jon Kleinberg|Pearson|28|1|18.2|PDF
+3|3005|BC3005-03|Algorithm Design (eBook)|Jon Kleinberg|Pearson|28|1|18.2|PDF
+3|3005|BC3005-04|Algorithm Design (eBook)|Jon Kleinberg|Pearson|28|1|18.2|PDF
+3|3005|BC3005-05|Algorithm Design (eBook)|Jon Kleinberg|Pearson|28|1|18.2|PDF

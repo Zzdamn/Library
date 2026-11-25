@@ -1,4 +1,4 @@
-﻿#include "Student.h"
+#include "Student.h"
 
 #include <iostream>
 
@@ -6,7 +6,7 @@ Student::Student() : maxBorrow(3), loanDays(30), role("学生") {}
 
 Student::~Student()
 {
-    // borrowBooks 中只保存 ISBN 和日期，不保存 Book*，
+    // borrowBooks 中只保存条码、ISBN 和日期，不保存 Book*，
     // 因此这里不需要释放图书，也不会和 Library 重复释放。
     borrowBooks.clear();
 }
@@ -65,7 +65,11 @@ bool Student::canBorrowMore() const
 
 void Student::addBorrowRecord(Book* book, int days, std::time_t now)
 {
+    if (book == nullptr) {
+        return;
+    }
     BorrowRecord record;
+    record.barcode = book->getBarcode();
     record.isbn = book->getIsbn();
     record.bookName = book->getBookName();
     record.borrowTime = now;
@@ -73,11 +77,13 @@ void Student::addBorrowRecord(Book* book, int days, std::time_t now)
     borrowBooks.push_back(record);
 }
 
-void Student::addBorrowRecord(const std::string& isbn, const std::string& bookName,
+void Student::addBorrowRecord(const std::string& barcode, const std::string& isbn,
+                              const std::string& bookName,
                               std::time_t borrowTime, std::time_t dueTime,
                               int renewCount)
 {
     BorrowRecord record;
+    record.barcode = barcode;
     record.isbn = isbn;
     record.bookName = bookName;
     record.borrowTime = borrowTime;
@@ -86,21 +92,21 @@ void Student::addBorrowRecord(const std::string& isbn, const std::string& bookNa
     borrowBooks.push_back(record);
 }
 
-bool Student::hasBorrowed(const std::string& isbn) const
+bool Student::hasBorrowed(const std::string& barcode) const
 {
     for (const BorrowRecord& record : borrowBooks) {
-        if (record.isbn == isbn) {
+        if (record.barcode == barcode) {
             return true;
         }
     }
     return false;
 }
 
-bool Student::findBorrowRecord(const std::string& isbn,
+bool Student::findBorrowRecord(const std::string& barcode,
                                BorrowRecord& record) const
 {
     for (const BorrowRecord& item : borrowBooks) {
-        if (item.isbn == isbn) {
+        if (item.barcode == barcode) {
             record = item;
             return true;
         }
@@ -108,10 +114,10 @@ bool Student::findBorrowRecord(const std::string& isbn,
     return false;
 }
 
-bool Student::removeBorrowRecord(const std::string& isbn, BorrowRecord& record)
+bool Student::removeBorrowRecord(const std::string& barcode, BorrowRecord& record)
 {
     for (auto it = borrowBooks.begin(); it != borrowBooks.end(); ++it) {
-        if (it->isbn == isbn) {
+        if (it->barcode == barcode) {
             record = *it;
             borrowBooks.erase(it);
             return true;
@@ -120,13 +126,13 @@ bool Student::removeBorrowRecord(const std::string& isbn, BorrowRecord& record)
     return false;
 }
 
-bool Student::renewBorrowRecord(const std::string& isbn, int days)
+bool Student::renewBorrowRecord(const std::string& barcode, int days)
 {
     if (days <= 0) {
         return false;
     }
     for (BorrowRecord& record : borrowBooks) {
-        if (record.isbn == isbn) {
+        if (record.barcode == barcode) {
             record.renewCount++;
             record.dueTime += static_cast<std::time_t>(days) * 24 * 60 * 60;
             return true;
@@ -150,13 +156,13 @@ const std::vector<BorrowRecord>& Student::getBorrowRecords() const
     return borrowBooks;
 }
 
-bool Student::makeOverdue(const std::string& isbn, int days)
+bool Student::makeOverdue(const std::string& barcode, int days)
 {
     if (days <= 0) {
         return false;
     }
     for (BorrowRecord& record : borrowBooks) {
-        if (record.isbn == isbn) {
+        if (record.barcode == barcode) {
             // 把应还时间改到 days 天前，归还时就能看到逾期和罚款
             record.dueTime = std::time(nullptr)
                 - static_cast<std::time_t>(days) * 24 * 60 * 60;
@@ -186,6 +192,7 @@ void Student::showStudentInfo() const
     std::time_t now = std::time(nullptr);
     for (const BorrowRecord& record : borrowBooks) {
         std::cout << "  " << record.bookName
+                  << " | 条码: " << record.barcode
                   << " | ISBN: " << record.isbn << std::endl;
         std::cout << "    借阅日期: " << formatDate(record.borrowTime)
                   << "，应还日期: " << formatDate(record.dueTime)

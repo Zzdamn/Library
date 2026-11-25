@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <string>
 #include <vector>
@@ -38,7 +38,7 @@ public:
                   const std::string& newDep, int newMaxBorrow);
     bool deleteUser(const std::string& id);
 
-    // 先加载图书，再加载用户，才能把借阅记录里的 ISBN 对应到书名
+    // 先加载图书，再加载用户，才能把借阅记录里的 barcode/ISBN 对应到实体书
     bool loadFromFile(const std::string& filename, const Library& lib);
     void saveToFile(const std::string& filename) const;
 };

@@ -1,21 +1,32 @@
-﻿#include "Book.h"
+#include "Book.h"
 
+#include <cctype>
 #include <iostream>
 
 // ============================================================
-// 基类 Book 的实现
+// 基类 Book：一册实体馆藏的公共实现
 // ============================================================
-Book::Book() : price(0.0), totalCount(0), availableCount(0) {}
+Book::Book() : price(0.0), available(true) {}
 
 Book::Book(const std::string& n, const std::string& id,
            const std::string& aut, const std::string& pub,
-           const std::string& code, double p, int total)
+           const std::string& code, double p, bool isAvailable)
     : bookName(n), isbn(id), author(aut), publisher(pub), barcode(code),
-      price(p), totalCount(total), availableCount(total)
+      price(p), available(isAvailable)
 {
 }
 
 Book::~Book() {}
+
+void Book::markAvailable()
+{
+    available = true;
+}
+
+void Book::setBarcode(const std::string& code)
+{
+    barcode = code;
+}
 
 std::string Book::getIsbn() const { return isbn; }
 std::string Book::getBookName() const { return bookName; }
@@ -23,9 +34,8 @@ std::string Book::getAuthor() const { return author; }
 std::string Book::getPublisher() const { return publisher; }
 std::string Book::getBarcode() const { return barcode; }
 double Book::getPrice() const { return price; }
-int Book::getTotalCount() const { return totalCount; }
-int Book::getAvailableCount() const { return availableCount; }
-bool Book::getStatus() const { return availableCount > 0; }
+bool Book::isAvailable() const { return available; }
+bool Book::getStatus() const { return available; }
 
 void Book::editInfo(const std::string& newName, const std::string& newAuthor,
                     const std::string& newPub, double newPrice)
@@ -36,40 +46,14 @@ void Book::editInfo(const std::string& newName, const std::string& newAuthor,
     price = newPrice;
 }
 
-void Book::addCount(int num)
-{
-    totalCount += num;
-    availableCount += num;
-}
-
-bool Book::reduceCount(int num)
-{
-    // 只允许减少“当前可借”的副本，避免把已借出的书减掉
-    if (num < 0 || num > availableCount) {
-        return false;
-    }
-    totalCount -= num;
-    availableCount -= num;
-    return true;
-}
-
-// 借阅：不是虚函数，三种资源共用这一份实现
+// 借出一册：状态从“可借”变为“已借出”
 bool Book::borrowOne()
 {
-    if (availableCount <= 0) {
+    if (!available) {
         return false;
     }
-    --availableCount;
+    available = false;
     return true;
-}
-
-// 归还时的公共计数：三种资源都一样，子类 returnOne() 先调用它，
-// 再执行各自的差异化处理。
-void Book::restoreAvailableCount()
-{
-    if (availableCount < totalCount) {
-        ++availableCount;
-    }
 }
 
 bool Book::isValidIsbn(const std::string& code)
@@ -86,6 +70,19 @@ bool Book::isValidIsbn(const std::string& code)
     return true;
 }
 
+bool Book::isValidBarcode(const std::string& code)
+{
+    if (code.empty() || code.size() > 32) {
+        return false;
+    }
+    for (unsigned char ch : code) {
+        if (ch == '|' || std::isspace(ch)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void Book::printBaseInfo() const
 {
     std::cout << "类型: " << getType() << std::endl;
@@ -95,20 +92,19 @@ void Book::printBaseInfo() const
     std::cout << "条码号: " << barcode << std::endl;
     std::cout << "出版社: " << publisher << std::endl;
     std::cout << "价格: " << price << " 元" << std::endl;
-    std::cout << "馆藏总数: " << totalCount
-              << "，可借数量: " << availableCount << std::endl;
-    std::cout << "可借状态: " << (availableCount > 0 ? "可借" : "不可借") << std::endl;
+    std::cout << "状态: " << (available ? "可借" : "已借出") << std::endl;
 }
 
 // ============================================================
-// 派生类 GeneralBook 的实现
+// 派生类 GeneralBook
 // ============================================================
 GeneralBook::GeneralBook() : pageNum(0) {}
 
 GeneralBook::GeneralBook(const std::string& n, const std::string& id,
                          const std::string& aut, const std::string& pub,
-                         const std::string& code, double p, int total, int pg)
-    : Book(n, id, aut, pub, code, p, total), pageNum(pg)
+                         const std::string& code, double p, int pg,
+                         bool isAvailable)
+    : Book(n, id, aut, pub, code, p, isAvailable), pageNum(pg)
 {
 }
 
@@ -124,25 +120,32 @@ void GeneralBook::print() const
     std::cout << "页数: " << pageNum << std::endl;
 }
 
-// 普通图书归还：先恢复可借数量，再模拟检查并上架
 void GeneralBook::returnOne()
 {
-    restoreAvailableCount();
+    markAvailable();
     std::cout << "  >> 普通图书：已检查图书状态，上架到对应区域。" << std::endl;
+}
+
+Book* GeneralBook::clone(const std::string& newBarcode) const
+{
+    GeneralBook* copy = new GeneralBook(*this);
+    copy->setBarcode(newBarcode);
+    copy->markAvailable();
+    return copy;
 }
 
 int GeneralBook::getPageNum() const { return pageNum; }
 
 // ============================================================
-// 派生类 Magazine 的实现
+// 派生类 Magazine
 // ============================================================
 Magazine::Magazine() {}
 
 Magazine::Magazine(const std::string& n, const std::string& id,
                    const std::string& aut, const std::string& pub,
-                   const std::string& code, double p, int total,
-                   const std::string& iss)
-    : Book(n, id, aut, pub, code, p, total), issue(iss)
+                   const std::string& code, double p,
+                   const std::string& iss, bool isAvailable)
+    : Book(n, id, aut, pub, code, p, isAvailable), issue(iss)
 {
 }
 
@@ -158,25 +161,32 @@ void Magazine::print() const
     std::cout << "期号: " << issue << std::endl;
 }
 
-// 杂志归还：恢复可借数量，并归入期刊区
 void Magazine::returnOne()
 {
-    restoreAvailableCount();
+    markAvailable();
     std::cout << "  >> 杂志：已归还到期刊阅览区，按期号整理。" << std::endl;
+}
+
+Book* Magazine::clone(const std::string& newBarcode) const
+{
+    Magazine* copy = new Magazine(*this);
+    copy->setBarcode(newBarcode);
+    copy->markAvailable();
+    return copy;
 }
 
 std::string Magazine::getIssue() const { return issue; }
 
 // ============================================================
-// 派生类 EBook 的实现
+// 派生类 EBook
 // ============================================================
 EBook::EBook() : fileSize(0.0) {}
 
 EBook::EBook(const std::string& n, const std::string& id,
              const std::string& aut, const std::string& pub,
-             const std::string& code, double p, int total,
-             double fs, const std::string& fmt)
-    : Book(n, id, aut, pub, code, p, total), fileSize(fs), format(fmt)
+             const std::string& code, double p,
+             double fs, const std::string& fmt, bool isAvailable)
+    : Book(n, id, aut, pub, code, p, isAvailable), fileSize(fs), format(fmt)
 {
 }
 
@@ -193,11 +203,18 @@ void EBook::print() const
     std::cout << "文件格式: " << format << std::endl;
 }
 
-// 电子书归还：恢复可借数量，但不需要上架，只收回访问权限
 void EBook::returnOne()
 {
-    restoreAvailableCount();
+    markAvailable();
     std::cout << "  >> 电子资源：已收回访问权限，可立即再次借阅。" << std::endl;
+}
+
+Book* EBook::clone(const std::string& newBarcode) const
+{
+    EBook* copy = new EBook(*this);
+    copy->setBarcode(newBarcode);
+    copy->markAvailable();
+    return copy;
 }
 
 double EBook::getFileSize() const { return fileSize; }
