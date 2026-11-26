@@ -94,6 +94,30 @@ void Library::addResource(Book* res)
         return;
     }
 
+    // 子类专有字段校验：页数/期号/文件大小/格式
+    if (GeneralBook* gb = dynamic_cast<GeneralBook*>(res)) {
+        if (gb->getPageNum() <= 0) {
+            std::cout << "添加失败：普通图书的页数必须大于 0。" << std::endl;
+            delete res;
+            return;
+        }
+    }
+    else if (Magazine* mg = dynamic_cast<Magazine*>(res)) {
+        if (mg->getIssue().empty()) {
+            std::cout << "添加失败：杂志的期号不能为空。" << std::endl;
+            delete res;
+            return;
+        }
+    }
+    else if (EBook* eb = dynamic_cast<EBook*>(res)) {
+        if (eb->getFileSize() <= 0 || eb->getFormat().empty()) {
+            std::cout << "添加失败：电子书的文件大小必须大于 0，格式不能为空。"
+                      << std::endl;
+            delete res;
+            return;
+        }
+    }
+
     // barcode 是一册书的唯一标识；同一 ISBN/书名允许重复
     if (findByBarcode(res->getBarcode()) != nullptr) {
         std::cout << "添加失败：条码号 " << res->getBarcode()
