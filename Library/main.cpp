@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <vector>
 
 #include <windows.h>
 
@@ -188,6 +189,21 @@ int main()
 
         case 2: {
             std::string isbn = readLine("请输入要增加馆藏的 ISBN: ");
+            std::vector<Book*> copies = lib.findAllByIsbn(isbn);
+            if (copies.empty()) {
+                std::cout << "未找到 ISBN 为 " << isbn << " 的资源。" << std::endl;
+                break;
+            }
+
+            int available = 0;
+            for (Book* book : copies) {
+                if (book->isAvailable()) {
+                    ++available;
+                }
+            }
+            std::cout << "该 ISBN 当前有 " << copies.size()
+                      << " 册，可借 " << available << " 册。" << std::endl;
+
             int num = readInt("请输入增加数量: ");
             lib.addCopiesByIsbn(isbn, num);
             break;
